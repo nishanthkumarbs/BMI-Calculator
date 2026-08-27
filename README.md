@@ -1,6 +1,6 @@
 # 📊 BMI Calculator (React)
 
-A responsive **BMI (Body Mass Index) Calculator** built using **React js**.  
+A Responsive **BMI (Body Mass Index) Calculator** built using **React js**.  
 This application allows users to calculate their BMI based on height and weight and instantly view their health category.
 
 ## 🔗 Live Demo
