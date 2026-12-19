@@ -10,8 +10,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@tsparticles/react": "^3.0.0",
-    "@tsparticles/slim": "^3.9.1",
     "framer-motion": "^12.38.0",
     "html2canvas": "^1.4.1",
     "react": "^19.2.0",

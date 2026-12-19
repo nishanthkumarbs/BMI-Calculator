@@ -1,66 +1,120 @@
-import React from 'react'
-import './Home.css'
-import health from '../../assets/Healthy.png'
-import { FaAppleAlt, FaDumbbell } from "react-icons/fa";
-import { MdNightlightRound } from "react-icons/md";
+import React from 'react';
 import { Link } from 'react-router-dom';
+import { FaAppleAlt, FaDumbbell, FaArrowRight, FaChartLine, FaFireAlt, FaTint } from 'react-icons/fa';
+import { MdNightlightRound } from 'react-icons/md';
+import health from '../../assets/Healthy.png';
+import './Home.css';
 
 const Home = () => {
     return (
-        <>
-            <section className='home'>
-                {/* Conatiner 1 */}
-                <aside className='container1'>
-                    <div className='home-container'>
-                        <h1>Body Mass <br /> Index Calculator</h1>
-                        <p>Better understand your weight in relation to your height using our body mass index (BM) calculator. While BMI is not the sole determinant of a healthy weight, it offers a valuable starting point to evaluate your overall health and well-being.</p>
+        <section className="home">
+            {/* Hero Section */}
+            <div className="hero-card">
+                <div className="hero-content">
+                    <span className="hero-eyebrow">Precision Health Analytics</span>
+                    <h1>
+                        Understand Your Body Metrics <br />
+                        <span>With Clinical Clarity</span>
+                    </h1>
+                    <p>
+                        Go beyond basic BMI. Evaluate your Body Mass Index alongside your
+                        Basal Metabolic Rate (BMR), Total Daily Energy Expenditure (TDEE),
+                        body fat estimation, hydration targets, and personalized macronutrient splits.
+                    </p>
+                    <div className="hero-actions">
+                        <Link to="/calculator" className="btn-primary">
+                            Launch Calculator <FaArrowRight size={14} />
+                        </Link>
+                        <Link to="/about" className="btn-secondary">
+                            Learn About BMI
+                        </Link>
                     </div>
-                    <div className='home-button'>
-                        <h2>Here Calculate Your Body Mass Index</h2>
-                        <Link id='cal' to={'/calculator'}>Calculator</Link>
-                    </div>
-                </aside>
+                </div>
 
-                {/* Conatiner 2 */}
-                <aside className='container2'>
-                    <div className='container2-back'></div>
-                    <div className='container2-img'>
-                        <img src={health} alt="health" />
-                    </div>
-                    <div className='container2-info'>
-                        <h1>What your BMI result means</h1>
-                        <p>A BMI range of 18.5 to 24.9 is considered a 'healthy weight. Maintaining a healthy weight may lower your chances of experiencing health issues later on, such as obesity and type 2 diabetes. Aim for a nutritious diet with reduced fat and sugar content, incorporating ample fruits and vegetables. Additionally, strive for regular physical activity, ideally about 30 minutes daily for five days a week.</p>
-                    </div>
-                </aside>
-
-                {/* Conatiner 3 */}
-                <aside className='container3'>
-                    <div className='container3-child'>
-                        <div className="icon pink">
-                            <FaAppleAlt />
+                <div className="hero-highlights">
+                    <div className="highlight-tile">
+                        <div className="highlight-icon blue"><FaChartLine /></div>
+                        <div>
+                            <h3>BMI &amp; Weight Range</h3>
+                            <p>WHO classification, BMI Prime, and healthy range for your height.</p>
                         </div>
-                        <h2>Healthy eating</h2>
-                        <p>Healthy eating promotes weight control, disease prevention, better digestion, immunity, mental clarity, and mood.</p>
                     </div>
-                    <div className='container3-child'>
-                        <div className="icon orange">
-                            <FaDumbbell />
+                    <div className="highlight-tile">
+                        <div className="highlight-icon amber"><FaFireAlt /></div>
+                        <div>
+                            <h3>BMR, TDEE &amp; Macros</h3>
+                            <p>Daily calorie targets and customizable protein, carb, and fat splits.</p>
                         </div>
-                        <h2>Regular exercise</h2>
-                        <p>Exercise improves fitness, aids weight control, elevates mood, and reduces disease risk, fostering wellness and longevity.</p>
                     </div>
-                    <div className='container3-child'>
-                        <div className="icon teal">
-                            <MdNightlightRound />
+                    <div className="highlight-tile">
+                        <div className="highlight-icon cyan"><FaTint /></div>
+                        <div>
+                            <h3>Body Fat &amp; Hydration</h3>
+                            <p>US Navy body fat %, lean mass, waist-to-height ratio, and daily water goals.</p>
                         </div>
-                        <h2>Adequate sleep</h2>
-                        <p>Sleep enhances mental clarity, emotional stability, and physical wellness, promoting overall restoration and rejuvenation.</p>
                     </div>
-                </aside>
+                </div>
+            </div>
 
-            </section>
+            {/* Educational Spotlight */}
+            <div className="spotlight-section">
+                <div className="spotlight-visual">
+                    <div className="spotlight-backdrop" />
+                    <img src={health} alt="Balanced healthy lifestyle illustration" />
+                </div>
+                <div className="spotlight-info">
+                    <span className="section-tag">Health Benchmarks</span>
+                    <h2>What your BMI result means</h2>
+                    <p>
+                        A BMI range of 18.5 to 24.9 is considered a healthy weight for most adults.
+                        Maintaining a healthy weight lowers the risk of metabolic conditions such as
+                        type 2 diabetes, hypertension, and cardiovascular disease.
+                    </p>
+                    <p>
+                        Because BMI alone cannot distinguish muscle mass from body fat, combining it
+                        with waist-to-height ratio and body fat percentage gives you a far more
+                        accurate picture of your overall fitness.
+                    </p>
+                </div>
+            </div>
 
-        </>
-    )
-}
-export default Home
+            {/* Pillars of Health */}
+            <div className="pillars-grid">
+                <article className="pillar-card">
+                    <div className="pillar-icon pink">
+                        <FaAppleAlt />
+                    </div>
+                    <h3>Balanced Nutrition</h3>
+                    <p>
+                        Whole foods, adequate protein, and controlled caloric intake support body
+                        composition, steady energy, and long-term metabolic health.
+                    </p>
+                </article>
+
+                <article className="pillar-card">
+                    <div className="pillar-icon orange">
+                        <FaDumbbell />
+                    </div>
+                    <h3>Consistent Training</h3>
+                    <p>
+                        Combining resistance training with cardiovascular activity preserves lean
+                        muscle mass, improves insulin sensitivity, and raises daily expenditure.
+                    </p>
+                </article>
+
+                <article className="pillar-card">
+                    <div className="pillar-icon teal">
+                        <MdNightlightRound />
+                    </div>
+                    <h3>Restorative Sleep</h3>
+                    <p>
+                        7–9 hours of quality sleep regulates appetite hormones, accelerates recovery,
+                        and supports mental clarity and hormonal balance.
+                    </p>
+                </article>
+            </div>
+        </section>
+    );
+};
+
+export default Home;

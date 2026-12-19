@@ -1,159 +1,171 @@
-import React from "react";
-import { FaVenusMars, FaBirthdayCake, FaDumbbell, FaBaby, FaGlobe, FaHeartbeat, FaRuler, FaUserTie } from "react-icons/fa";
-import "./About.css";
+import React from 'react';
+import {
+    FaVenusMars,
+    FaBirthdayCake,
+    FaDumbbell,
+    FaBaby,
+    FaGlobe,
+    FaHeartbeat,
+    FaRuler,
+    FaUserTie,
+    FaFilePdf,
+} from 'react-icons/fa';
+import chart from '../../assets/BMI_Chart.pdf';
+import './About.css';
+
+const LIMITATIONS = [
+    {
+        icon: <FaVenusMars />,
+        variant: 'gender',
+        title: 'Sex Differences',
+        description:
+            'Women naturally carry a higher essential body fat percentage than men at the same BMI, which affects risk thresholds.',
+    },
+    {
+        icon: <FaBirthdayCake />,
+        variant: 'age',
+        title: 'Age & Sarcopenia',
+        description:
+            'Older adults tend to lose muscle mass and accumulate visceral fat, meaning BMI can underestimate true body fat.',
+    },
+    {
+        icon: <FaDumbbell />,
+        variant: 'muscle',
+        title: 'Muscle Density',
+        description:
+            'Athletes and strength-trained individuals have higher lean mass and may be misclassified as overweight despite low body fat.',
+    },
+    {
+        icon: <FaBaby />,
+        variant: 'pregnancy',
+        title: 'Pregnancy',
+        description:
+            'Standard BMI ranges do not apply during pregnancy due to natural gestational weight gain and fluid changes.',
+    },
+    {
+        icon: <FaGlobe />,
+        variant: 'race',
+        title: 'Population Cutoffs',
+        description:
+            'Health organizations recommend lower BMI risk cutoffs (23.0+) for South and East Asian populations due to higher visceral fat propensity.',
+    },
+    {
+        icon: <FaHeartbeat />,
+        variant: 'health',
+        title: 'Medical Conditions',
+        description:
+            'Edema, osteoporosis, or hormonal disorders can shift body weight without reflecting changes in adipose tissue.',
+    },
+    {
+        icon: <FaRuler />,
+        variant: 'height',
+        title: 'Fat Distribution',
+        description:
+            'BMI ignores where fat is stored. Waist-to-Height Ratio (WHtR) helps identify central abdominal fat, which carries greater metabolic risk.',
+    },
+    {
+        icon: <FaUserTie />,
+        variant: 'ethnicity',
+        title: 'Frame & Bone Structure',
+        description:
+            'Skeletal frame size and limb proportions vary across individuals and backgrounds, influencing total body mass independently of fat.',
+    },
+];
+
+const WHO_ROWS = [
+    { label: 'Severe Thinness', range: '< 16.0', tone: 'underweight' },
+    { label: 'Moderate Thinness', range: '16.0 – 16.9', tone: 'underweight' },
+    { label: 'Mild Thinness', range: '17.0 – 18.4', tone: 'underweight' },
+    { label: 'Normal Weight', range: '18.5 – 24.9', tone: 'normal' },
+    { label: 'Overweight (Pre-obese)', range: '25.0 – 29.9', tone: 'overweight' },
+    { label: 'Obese Class I', range: '30.0 – 34.9', tone: 'obesity' },
+    { label: 'Obese Class II', range: '35.0 – 39.9', tone: 'obesity' },
+    { label: 'Obese Class III', range: '≥ 40.0', tone: 'obesity' },
+];
 
 const About = () => {
     return (
-        <section className="about-container">
+        <section className="about-page">
+            {/* Introduction */}
+            <article className="about-card-panel">
+                <span className="about-eyebrow">Clinical Background</span>
+                <h1>Understanding Body Mass Index</h1>
+                <p>
+                    Body Mass Index (BMI) is a screening metric derived from a person&apos;s weight and height
+                    (weight in kg divided by height in meters squared). Developed as a population-level tool,
+                    it offers a quick, standardized indicator of whether someone falls into underweight,
+                    healthy, overweight, or obese ranges.
+                </p>
+                <p>
+                    While BMI is useful as an initial screening check, pairing it with{' '}
+                    <strong>US Navy Body Fat %</strong>, <strong>Waist-to-Height Ratio</strong>, and{' '}
+                    <strong>Total Daily Energy Expenditure (TDEE)</strong> provides a far more actionable view
+                    of individual health.
+                </p>
+            </article>
 
-            <aside className="container2">
-                <div className="intro">
-                    <h2>BMI Introduction</h2>
-                    <p>BMI is a measurement of a person's leanness or corpulence based on their height and weight, and is intended to quantify tissue mass. It is widely used as a general indicator of whether a person has a healthy body weight for their height. Specifically, the value obtained from the calculation of BMI is used to categorize whether a person is underweight, normal weight, overweight, or obese depending on what range the value falls between. These ranges of BMI vary based on factors such as region and age, and are sometimes further divided into subcategories such as severely underweight or very severely obese. Being overweight or underweight can have significant health effects, so while BMI is an imperfect measure of healthy body weight, it is a useful indicator of whether any additional testing or action is required. Refer to the table below to see the different categories based on BMI that are used by the calculator.</p>
-                </div>
-
-                <div className="adults">
-                    <div className="text">
-                        <h2>BMI Table For Adults</h2>
-                        <p>This is the World Health Organization's (WHO) recommended body weight based on BMI values for adults. It is used for both men and women, age 20 or older.</p>
-                    </div>
-                    <div className="table-container">
-                        <table className="bmi-table">
-                            <thead>
-                                <tr>
-                                    <th>Classification</th>
-                                    <th>BMI range (kg/m<sup>2</sup>)</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td>Severe Thinness</td>
-                                    <td>&lt; 16</td>
-                                </tr>
-                                <tr>
-                                    <td>Moderate Thinness</td>
-                                    <td>16 – 17</td>
-                                </tr>
-                                <tr>
-                                    <td>Mild Thinness</td>
-                                    <td>17 – 18.5</td>
-                                </tr>
-                                <tr>
-                                    <td>Normal</td>
-                                    <td>18.5 – 25</td>
-                                </tr>
-                                <tr>
-                                    <td>Overweight</td>
-                                    <td>25 – 30</td>
-                                </tr>
-                                <tr>
-                                    <td>Obese Class I</td>
-                                    <td>30 – 35</td>
-                                </tr>
-                                <tr>
-                                    <td>Obese Class II</td>
-                                    <td>35 – 40</td>
-                                </tr>
-                                <tr>
-                                    <td>Obese Class III</td>
-                                    <td>&gt; 40</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                </div>
-
-            </aside>
-
-            <aside className="container1">
-                <div className="about-header">
-                    <h1>Limitations of BMI</h1>
+            {/* WHO Reference Table */}
+            <div className="who-section">
+                <div className="who-text">
+                    <span className="about-eyebrow">WHO Standard</span>
+                    <h2>BMI Classification for Adults</h2>
                     <p>
-                        Although BMI is often a practical indicator of healthy weight, it is
-                        not suited for every person. Specific groups should carefully consider
-                        their BMI outcomes, and in certain cases, the measurement may not be
-                        beneficial to use.
+                        The World Health Organization (WHO) defines the following BMI thresholds for adult
+                        men and women aged 20 and older.
+                    </p>
+                    <a
+                        href={chart}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="pdf-download-btn"
+                    >
+                        <FaFilePdf /> Download Official BMI Chart (PDF)
+                    </a>
+                </div>
+
+                <div className="who-table-card">
+                    <table className="who-table">
+                        <thead>
+                            <tr>
+                                <th>Classification</th>
+                                <th>BMI Range (kg/m&sup2;)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {WHO_ROWS.map((row) => (
+                                <tr key={row.label}>
+                                    <td>{row.label}</td>
+                                    <td>
+                                        <span className={`range-pill ${row.tone}`}>{row.range}</span>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {/* Limitations Grid */}
+            <div className="limitations-section">
+                <div className="limitations-header">
+                    <span className="about-eyebrow">Important Context</span>
+                    <h2>Limitations of BMI</h2>
+                    <p>
+                        BMI is an imperfect proxy for adiposity. Keep these clinical factors in mind when
+                        interpreting your score.
                     </p>
                 </div>
 
-                <div className="about-cards">
-                    <div className="about-card">
-                        <span className="icon gender"><FaVenusMars /></span>
-                        <h3>Gender</h3>
-                        <p>
-                            The development and body fat composition of girls and boys vary with
-                            age. Consequently, a child's age and gender are considered when
-                            evaluating their BMI.
-                        </p>
-                    </div>
-
-                    <div className="about-card">
-                        <span className="icon age"><FaBirthdayCake /></span>
-                        <h3>Age</h3>
-                        <p>
-                            In aging individuals, increased body fat and muscle loss may cause
-                            BMI to underestimate body fat content.
-                        </p>
-                    </div>
-
-                    <div className="about-card">
-                        <span className="icon muscle"><FaDumbbell /></span>
-                        <h3>Muscle</h3>
-                        <p>
-                            BMI may misclassify muscular individuals as overweight or obese, as
-                            it doesn't differentiate muscle from fat.
-                        </p>
-                    </div>
-
-                    <div className="about-card">
-                        <span className="icon pregnancy"><FaBaby /></span>
-                        <h3>Pregnancy</h3>
-                        <p>
-                            Expectant mothers experience weight gain due to their growing baby.
-                            Maintaining a healthy pre-pregnancy BMI is advisable.
-                        </p>
-                    </div>
-
-                    <div className="about-card">
-                        <span className="icon race"><FaGlobe /></span>
-                        <h3>Race</h3>
-                        <p>
-                            Certain health concerns may affect individuals of some Black and
-                            Asian origins at lower BMIs than others.
-                        </p>
-                    </div>
-
-                    <div className="about-card">
-                        <span className="icon health"><FaHeartbeat /></span>
-                        <h3>Health Conditions</h3>
-                        <p>
-                            Medical conditions like edema, osteoporosis, or hormonal imbalances can
-                            affect weight without reflecting actual body composition changes.
-                        </p>
-                    </div>
-
-                    <div className="about-card">
-                        <span className="icon height"><FaRuler /></span>
-                        <h3>Height Distribution</h3>
-                        <p>
-                            BMI doesn't account for how weight is distributed. Two people with the same
-                            BMI may have vastly different body shapes and health profiles.
-                        </p>
-                    </div>
-
-                    <div className="about-card">
-                        <span className="icon ethnicity"><FaUserTie /></span>
-                        <h3>Ethnicity Variations</h3>
-                        <p>
-                            Different ethnic groups have varying metabolic rates and body compositions,
-                            making universal BMI ranges potentially inaccurate.
-                        </p>
-                    </div>
+                <div className="limitations-grid">
+                    {LIMITATIONS.map((item) => (
+                        <article className="limitation-card" key={item.title}>
+                            <div className={`limitation-icon ${item.variant}`}>{item.icon}</div>
+                            <h3>{item.title}</h3>
+                            <p>{item.description}</p>
+                        </article>
+                    ))}
                 </div>
-            </aside>
-
-
+            </div>
         </section>
     );
 };
