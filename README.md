@@ -1,28 +1,28 @@
-# FitMetrics Pro — Body Mass & Metabolic Calculator
+# FitMetrics Pro — Body Mass & Health Tools Suite
 
-A modern, responsive React application for calculating Body Mass Index (BMI), metabolic energy expenditure (BMR/TDEE), body composition, daily hydration, and customizable macronutrient targets with interactive progress tracking.
+A modern, responsive React application for calculating Body Mass Index (BMI) and essential health metrics—including BMR & daily calories, Deurenberg body fat % estimates, hydration targets, Cut/Maintain/Bulk macronutrient splits, fat-distribution ratios, and Child/Teen BMI-for-age percentile guidance.
 
 ## Live Demo
 
 [View Live Demo](https://bmicalculatorandinfo.netlify.app/)
 
-## Features
+## Health Tools & Features
 
-- **Dual Unit Support**: Seamless Metric (`cm`, `kg`) and Imperial (`ft`/`in`, `lbs`) switching with automatic field conversion.
-- **Clinical BMI & Weight Range**: Instant BMI calculation, WHO classification, BMI Prime ratio, continuous visual gauge, and healthy weight range for your height.
-- **Metabolic Engine**: Basal Metabolic Rate (Mifflin-St Jeor) and Total Daily Energy Expenditure (TDEE) across 5 activity levels.
-- **Weight Goal Projection & Macros**: Estimated timeline to reach your target weight plus live-switchable macronutrient presets (Balanced, High Protein, Low Carb, Athletic).
-- **Body Composition (Optional)**: US Navy Body Fat % estimation, Lean Body Mass, Fat Mass, and Waist-to-Height Ratio (WHtR).
-- **Daily Hydration Target**: Recommended fluid intake in liters, ounces, and glasses based on weight and activity.
-- **Progress History & Exports**: Local history persistence with interactive Recharts trend visualization, CSV history export, and PNG report export.
-- **Global Light & Dark Theme**: Consistent glassmorphic UI across Home, Calculator, and About pages.
+- **BMI & Dual Unit Support**: Instant Metric (`cm`, `kg`) and Imperial (`ft`/`in`, `lbs`) calculations with automatic field conversion, BMI Prime, and healthy weight range.
+- **BMR & Daily Calories**: Uses the **Mifflin-St Jeor** formula with activity-level multipliers to estimate maintenance calories (TDEE).
+- **Body Fat % Estimate**: Uses the **Deurenberg** formula (clearly labeled as an estimate), plus optional **US Navy** circumference refinement.
+- **Water Intake Calculator**: Suggests daily water intake in liters, glasses, and fluid ounces from weight and activity level.
+- **Macro Splitter**: Splits daily calories into protein, carbs, and fats for **Cut**, **Maintain**, or **Bulk** goals with selectable macro ratio presets.
+- **Waist-to-Height & Waist-to-Hip Ratios**: Evaluates central fat distribution (`WHtR` and sex-specific `WHR` thresholds) that BMI misses.
+- **Child / Teen Mode (Ages 2–19)**: Automatically activates for ages 2–19 and explains that **BMI-for-age percentiles** apply instead of adult BMI categories.
+- **Progress History & Exports**: Local history tracking with Recharts trend chart, CSV history export, and PNG report export.
 
 ## Tech Stack
 
 - **React 19** + **React Router DOM**
-- **Framer Motion** for smooth UI transitions
-- **Recharts** for progress visualization
-- **html2canvas** for PNG report exports
+- **Framer Motion**
+- **Recharts**
+- **html2canvas**
 - **React Icons** + **Vite**
 
 ## Getting Started
