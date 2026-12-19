@@ -23,6 +23,13 @@ import {
     FiZap,
     FiInfo,
     FiPercent,
+    FiHeart,
+    FiSliders,
+    FiCopy,
+    FiCheck,
+    FiUserPlus,
+    FiUsers,
+    FiAward,
 } from 'react-icons/fi';
 import { useTheme } from '../../context/themeContext';
 import chartPdf from '../../assets/BMI_Chart.pdf';
@@ -32,132 +39,165 @@ import {
     MACRO_PRESETS,
     toMetricHeightCm,
     toMetricWeightKg,
+    fromMetricWeight,
     calculateBMI,
     isChildOrTeen,
     getBMICategory,
     getHealthyWeightRange,
+    calculateIdealBodyWeight,
     getBMIGaugePercent,
     calculateBMR,
     calculateTDEE,
     calculateGoalProjection,
+    calculateWhatIfProjection,
     calculateMacros,
     calculateHydration,
+    calculateHeartRateZones,
     calculateDeurenbergBodyFat,
     calculateFatDistribution,
     calculateBodyComposition,
 } from '../../utils/healthMetrics';
+import {
+    DEFAULT_FORM_VALUES,
+    createProfile,
+    loadProfilesState,
+    saveProfilesState,
+} from '../../utils/profilesStorage';
 import './Calculator.css';
-
-const HISTORY_STORAGE_KEY = 'bmiHistory';
 
 const Calculator = () => {
     const { theme } = useTheme();
     const resultRef = useRef(null);
 
-    // Form State
-    const [unit, setUnit] = useState('metric');
-    const [age, setAge] = useState('');
-    const [gender, setGender] = useState('male');
-    const [height, setHeight] = useState('');
-    const [heightFeet, setHeightFeet] = useState('');
-    const [heightInches, setHeightInches] = useState('');
-    const [weight, setWeight] = useState('');
-    const [targetWeight, setTargetWeight] = useState('');
-    const [activity, setActivity] = useState('1.55');
-    const [goalMode, setGoalMode] = useState('maintain');
-    const [macroPreset, setMacroPreset] = useState('balanced');
+    // Multi-profile state
+    const [profilesState, setProfilesState] = useState(() => loadProfilesState());
+    const [addingProfile, setAddingProfile] = useState(false);
+    const [newProfileName, setNewProfileName] = useState('');
 
-    // Optional Fat Distribution & Body Composition State
+    const activeProfile =
+        profilesState.profiles.find((p) => p.id === profilesState.activeProfileId) ||
+        profilesState.profiles[0];
+    const inputs = activeProfile.inputs;
+    const history = activeProfile.history;
+
+    // UI State
     const [showBodyComp, setShowBodyComp] = useState(false);
-    const [neck, setNeck] = useState('');
-    const [waist, setWaist] = useState('');
-    const [hip, setHip] = useState('');
-
-    // Feedback & Results State
     const [formError, setFormError] = useState('');
     const [compWarning, setCompWarning] = useState('');
     const [report, setReport] = useState(null);
+    const [copied, setCopied] = useState(false);
+    const [chartMetric, setChartMetric] = useState('bmi'); // 'bmi' | 'weight'
 
-    const [history, setHistory] = useState(() => {
-        try {
-            const saved = localStorage.getItem(HISTORY_STORAGE_KEY);
-            return saved ? JSON.parse(saved) : [];
-        } catch {
-            return [];
-        }
-    });
+    // Interactive What-If Simulator State
+    const [simWeightKg, setSimWeightKg] = useState(null);
+    const [weeklyPaceKg, setWeeklyPaceKg] = useState(0.5);
 
     useEffect(() => {
-        try {
-            localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
-        } catch {
-            // Ignore storage quota errors
-        }
-    }, [history]);
+        saveProfilesState(profilesState);
+    }, [profilesState]);
 
-    const youthInputActive = age !== '' && isChildOrTeen(age);
+    const updateActiveInputs = (patch) => {
+        setProfilesState((prev) => ({
+            ...prev,
+            profiles: prev.profiles.map((p) =>
+                p.id === prev.activeProfileId
+                    ? { ...p, inputs: { ...p.inputs, ...patch } }
+                    : p
+            ),
+        }));
+    };
+
+    const handleProfileSelect = (id) => {
+        setProfilesState((prev) => ({ ...prev, activeProfileId: id }));
+        setReport(null);
+        setFormError('');
+        setCompWarning('');
+        setSimWeightKg(null);
+    };
+
+    const handleCreateProfile = (e) => {
+        e.preventDefault();
+        const trimmed = newProfileName.trim();
+        if (!trimmed) return;
+        const created = createProfile(trimmed);
+        setProfilesState((prev) => ({
+            profiles: [...prev.profiles, created],
+            activeProfileId: created.id,
+        }));
+        setNewProfileName('');
+        setAddingProfile(false);
+        setReport(null);
+        setFormError('');
+        setCompWarning('');
+        setSimWeightKg(null);
+    };
+
+    const handleDeleteProfile = (id) => {
+        if (profilesState.profiles.length <= 1) return;
+        setProfilesState((prev) => {
+            const remaining = prev.profiles.filter((p) => p.id !== id);
+            const nextActive =
+                prev.activeProfileId === id ? remaining[0].id : prev.activeProfileId;
+            return { profiles: remaining, activeProfileId: nextActive };
+        });
+        setReport(null);
+        setSimWeightKg(null);
+    };
+
+    const youthInputActive = inputs.age !== '' && isChildOrTeen(inputs.age);
 
     const handleUnitSwitch = (nextUnit) => {
-        if (nextUnit === unit) return;
+        if (nextUnit === inputs.unit) return;
+        const patch = { unit: nextUnit };
 
         if (nextUnit === 'imperial') {
-            if (height) {
-                const totalIn = parseFloat(height) / 2.54;
-                const ft = Math.floor(totalIn / 12);
-                const inc = Math.round(totalIn % 12);
-                setHeightFeet(String(ft));
-                setHeightInches(String(inc));
-                setHeight('');
+            if (inputs.height) {
+                const totalIn = parseFloat(inputs.height) / 2.54;
+                patch.heightFeet = String(Math.floor(totalIn / 12));
+                patch.heightInches = String(Math.round(totalIn % 12));
+                patch.height = '';
             }
-            if (weight) setWeight((parseFloat(weight) * 2.20462262).toFixed(1));
-            if (targetWeight) setTargetWeight((parseFloat(targetWeight) * 2.20462262).toFixed(1));
-            if (neck) setNeck((parseFloat(neck) / 2.54).toFixed(1));
-            if (waist) setWaist((parseFloat(waist) / 2.54).toFixed(1));
-            if (hip) setHip((parseFloat(hip) / 2.54).toFixed(1));
+            if (inputs.weight) patch.weight = (parseFloat(inputs.weight) * 2.20462262).toFixed(1);
+            if (inputs.targetWeight)
+                patch.targetWeight = (parseFloat(inputs.targetWeight) * 2.20462262).toFixed(1);
+            if (inputs.neck) patch.neck = (parseFloat(inputs.neck) / 2.54).toFixed(1);
+            if (inputs.waist) patch.waist = (parseFloat(inputs.waist) / 2.54).toFixed(1);
+            if (inputs.hip) patch.hip = (parseFloat(inputs.hip) / 2.54).toFixed(1);
         } else {
-            if (heightFeet || heightInches) {
-                const totalIn = parseFloat(heightFeet || 0) * 12 + parseFloat(heightInches || 0);
-                setHeight((totalIn * 2.54).toFixed(1));
-                setHeightFeet('');
-                setHeightInches('');
+            if (inputs.heightFeet || inputs.heightInches) {
+                const totalIn =
+                    parseFloat(inputs.heightFeet || 0) * 12 + parseFloat(inputs.heightInches || 0);
+                patch.height = (totalIn * 2.54).toFixed(1);
+                patch.heightFeet = '';
+                patch.heightInches = '';
             }
-            if (weight) setWeight((parseFloat(weight) / 2.20462262).toFixed(1));
-            if (targetWeight) setTargetWeight((parseFloat(targetWeight) / 2.20462262).toFixed(1));
-            if (neck) setNeck((parseFloat(neck) * 2.54).toFixed(1));
-            if (waist) setWaist((parseFloat(waist) * 2.54).toFixed(1));
-            if (hip) setHip((parseFloat(hip) * 2.54).toFixed(1));
+            if (inputs.weight) patch.weight = (parseFloat(inputs.weight) / 2.20462262).toFixed(1);
+            if (inputs.targetWeight)
+                patch.targetWeight = (parseFloat(inputs.targetWeight) / 2.20462262).toFixed(1);
+            if (inputs.neck) patch.neck = (parseFloat(inputs.neck) * 2.54).toFixed(1);
+            if (inputs.waist) patch.waist = (parseFloat(inputs.waist) * 2.54).toFixed(1);
+            if (inputs.hip) patch.hip = (parseFloat(inputs.hip) * 2.54).toFixed(1);
         }
 
-        setUnit(nextUnit);
+        updateActiveInputs(patch);
         setFormError('');
         setCompWarning('');
     };
 
     const handleGoalChange = (nextGoal) => {
-        setGoalMode(nextGoal);
         const suggestedPreset = GOAL_MODES[nextGoal]?.defaultPreset;
-        if (suggestedPreset) {
-            setMacroPreset(suggestedPreset);
-        }
+        updateActiveInputs({
+            goalMode: nextGoal,
+            ...(suggestedPreset ? { macroPreset: suggestedPreset } : {}),
+        });
     };
 
     const handleReset = () => {
-        setAge('');
-        setGender('male');
-        setHeight('');
-        setHeightFeet('');
-        setHeightInches('');
-        setWeight('');
-        setTargetWeight('');
-        setActivity('1.55');
-        setGoalMode('maintain');
-        setMacroPreset('balanced');
-        setNeck('');
-        setWaist('');
-        setHip('');
+        updateActiveInputs({ ...DEFAULT_FORM_VALUES });
         setFormError('');
         setCompWarning('');
         setReport(null);
+        setSimWeightKg(null);
     };
 
     const handleSubmit = (e) => {
@@ -165,9 +205,14 @@ const Calculator = () => {
         setFormError('');
         setCompWarning('');
 
-        const heightCm = toMetricHeightCm(unit, height, heightFeet, heightInches);
-        const weightKg = toMetricWeightKg(unit, weight);
-        const parsedAge = parseInt(age, 10);
+        const heightCm = toMetricHeightCm(
+            inputs.unit,
+            inputs.height,
+            inputs.heightFeet,
+            inputs.heightInches
+        );
+        const weightKg = toMetricWeightKg(inputs.unit, inputs.weight);
+        const parsedAge = parseInt(inputs.age, 10);
 
         if (!Number.isFinite(parsedAge) || parsedAge < 2 || parsedAge > 120) {
             setFormError('Please enter a valid age between 2 and 120.');
@@ -182,8 +227,8 @@ const Calculator = () => {
             return;
         }
 
-        const targetKg = targetWeight ? toMetricWeightKg(unit, targetWeight) : null;
-        if (targetWeight && (!targetKg || targetKg < 8 || targetKg > 400)) {
+        const targetKg = inputs.targetWeight ? toMetricWeightKg(inputs.unit, inputs.targetWeight) : null;
+        if (inputs.targetWeight && (!targetKg || targetKg < 8 || targetKg > 400)) {
             setFormError('Please enter a valid target weight.');
             return;
         }
@@ -191,34 +236,49 @@ const Calculator = () => {
         const bmi = calculateBMI(weightKg, heightCm);
         const categoryInfo = getBMICategory(bmi, parsedAge);
         const bmiPrime = Number((bmi / 25).toFixed(2));
-        const healthyRange = getHealthyWeightRange(heightCm, unit);
+        const healthyRange = getHealthyWeightRange(heightCm, inputs.unit);
+        const idealBodyWeight = !categoryInfo.isChildTeen
+            ? calculateIdealBodyWeight(heightCm, inputs.gender, inputs.unit)
+            : null;
         const gaugePercent = getBMIGaugePercent(bmi);
 
-        const bmr = calculateBMR(weightKg, heightCm, parsedAge, gender);
-        const tdee = calculateTDEE(bmr, activity);
-        const goalProjection = calculateGoalProjection(weightKg, targetKg, tdee, unit, goalMode);
+        const bmr = calculateBMR(weightKg, heightCm, parsedAge, inputs.gender);
+        const tdee = calculateTDEE(bmr, inputs.activity);
+        const goalProjection = calculateGoalProjection(
+            weightKg,
+            targetKg,
+            tdee,
+            inputs.unit,
+            inputs.goalMode
+        );
 
-        // Sync active goalMode to match targetWeight direction if provided
-        if (goalProjection?.goalKey) {
-            setGoalMode(goalProjection.goalKey);
+        if (goalProjection?.goalKey && goalProjection.goalKey !== inputs.goalMode) {
+            updateActiveInputs({ goalMode: goalProjection.goalKey });
         }
 
-        const hydration = calculateHydration(weightKg, activity);
-        const deurenbergEstimate = calculateDeurenbergBodyFat(bmi, parsedAge, gender);
+        const hydration = calculateHydration(weightKg, inputs.activity);
+        const heartRateZones = calculateHeartRateZones(parsedAge);
+        const deurenbergEstimate = calculateDeurenbergBodyFat(bmi, parsedAge, inputs.gender);
         const fatDistribution = showBodyComp
-            ? calculateFatDistribution({ gender, unit, heightCm, waist, hip })
+            ? calculateFatDistribution({
+                  gender: inputs.gender,
+                  unit: inputs.unit,
+                  heightCm,
+                  waist: inputs.waist,
+                  hip: inputs.hip,
+              })
             : null;
 
         let navyBodyComp = null;
-        if (showBodyComp && neck && waist) {
+        if (showBodyComp && inputs.neck && inputs.waist) {
             const compResult = calculateBodyComposition({
-                gender,
-                unit,
+                gender: inputs.gender,
+                unit: inputs.unit,
                 heightCm,
                 weightKg,
-                neck,
-                waist,
-                hip,
+                neck: inputs.neck,
+                waist: inputs.waist,
+                hip: inputs.hip,
             });
             if (compResult?.error) {
                 setCompWarning(compResult.error);
@@ -228,25 +288,31 @@ const Calculator = () => {
         }
 
         const generatedReport = {
-            unit,
+            profileName: activeProfile.name,
+            unit: inputs.unit,
             age: parsedAge,
-            gender,
-            displayWeight: `${parseFloat(weight).toFixed(1)} ${unit === 'metric' ? 'kg' : 'lbs'}`,
+            gender: inputs.gender,
+            heightCm,
+            weightKg,
+            displayWeight: `${parseFloat(inputs.weight).toFixed(1)} ${inputs.unit === 'metric' ? 'kg' : 'lbs'}`,
             bmi,
             bmiPrime,
             categoryInfo,
             healthyRange,
+            idealBodyWeight,
             gaugePercent,
             bmr,
             tdee,
             goalProjection,
             hydration,
+            heartRateZones,
             deurenbergEstimate,
             fatDistribution,
             navyBodyComp,
         };
 
         setReport(generatedReport);
+        setSimWeightKg(Number((targetKg || weightKg).toFixed(1)));
 
         const now = new Date();
         const newEntry = {
@@ -257,6 +323,8 @@ const Calculator = () => {
                 ' ' +
                 now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             bmi,
+            weightKg: Number(weightKg.toFixed(1)),
+            weightLbs: Number(fromMetricWeight(weightKg, 'imperial').toFixed(1)),
             weightDisplay: generatedReport.displayWeight,
             tdee,
             bodyFatPct: navyBodyComp?.bodyFatPct ?? deurenbergEstimate?.bodyFatPct ?? null,
@@ -264,15 +332,34 @@ const Calculator = () => {
             slug: categoryInfo.slug,
         };
 
-        setHistory((prev) => [newEntry, ...prev].slice(0, 15));
+        setProfilesState((prev) => ({
+            ...prev,
+            profiles: prev.profiles.map((p) =>
+                p.id === prev.activeProfileId
+                    ? { ...p, history: [newEntry, ...p.history].slice(0, 20) }
+                    : p
+            ),
+        }));
     };
 
     const handleDeleteHistoryItem = (id) => {
-        setHistory((prev) => prev.filter((item) => item.id !== id));
+        setProfilesState((prev) => ({
+            ...prev,
+            profiles: prev.profiles.map((p) =>
+                p.id === prev.activeProfileId
+                    ? { ...p, history: p.history.filter((item) => item.id !== id) }
+                    : p
+            ),
+        }));
     };
 
     const handleClearHistory = () => {
-        setHistory([]);
+        setProfilesState((prev) => ({
+            ...prev,
+            profiles: prev.profiles.map((p) =>
+                p.id === prev.activeProfileId ? { ...p, history: [] } : p
+            ),
+        }));
     };
 
     const handleExportPNG = async () => {
@@ -282,15 +369,43 @@ const Calculator = () => {
             scale: 2,
         });
         const link = document.createElement('a');
-        link.download = `FitMetrics_Report_${new Date().toISOString().slice(0, 10)}.png`;
+        link.download = `FitMetrics_${activeProfile.name}_${new Date().toISOString().slice(0, 10)}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
     };
 
+    const handleCopySummary = async () => {
+        if (!report) return;
+        const activeMacrosSnapshot = calculateMacros(report.tdee, inputs.goalMode, inputs.macroPreset);
+        const lines = [
+            `FitMetrics Pro Report — ${report.profileName}`,
+            `BMI: ${report.bmi} (${report.categoryInfo.detailedLabel})`,
+            `Weight: ${report.displayWeight}`,
+            `BMR (Mifflin-St Jeor): ${report.bmr} kcal/day`,
+            `Maintenance Calories (TDEE): ${report.tdee} kcal/day`,
+            `Body Fat % (${report.deurenbergEstimate.formula}): ${report.deurenbergEstimate.bodyFatPct}%`,
+            `Daily Hydration: ${report.hydration.liters} L (${report.hydration.glasses} glasses)`,
+            activeMacrosSnapshot
+                ? `Macros (${activeMacrosSnapshot.goalLabel} - ${activeMacrosSnapshot.dailyCalories} kcal): ${activeMacrosSnapshot.protein}g P / ${activeMacrosSnapshot.carbs}g C / ${activeMacrosSnapshot.fats}g F`
+                : null,
+        ]
+            .filter(Boolean)
+            .join('\n');
+
+        try {
+            await navigator.clipboard.writeText(lines);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            // Clipboard permission denied fallback ignored silently
+        }
+    };
+
     const handleExportCSV = () => {
         if (history.length === 0) return;
-        const headers = ['Timestamp', 'BMI', 'Category', 'Weight', 'TDEE (kcal)', 'Body Fat (%)'];
+        const headers = ['Profile', 'Timestamp', 'BMI', 'Category', 'Weight', 'TDEE (kcal)', 'Body Fat (%)'];
         const rows = history.map((item) => [
+            `"${activeProfile.name}"`,
             `"${item.fullDate}"`,
             item.bmi,
             `"${item.category}"`,
@@ -303,24 +418,50 @@ const Calculator = () => {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `FitMetrics_History_${new Date().toISOString().slice(0, 10)}.csv`;
+        link.download = `FitMetrics_${activeProfile.name}_History.csv`;
         link.click();
         URL.revokeObjectURL(url);
     };
 
-    const activeMacros = report ? calculateMacros(report.tdee, goalMode, macroPreset) : null;
-    const chartData = [...history].reverse();
+    const activeMacros = report
+        ? calculateMacros(report.tdee, inputs.goalMode, inputs.macroPreset)
+        : null;
+
+    const whatIfResult = report
+        ? calculateWhatIfProjection({
+              currentWeightKg: report.weightKg,
+              simWeightKg: simWeightKg ?? report.weightKg,
+              heightCm: report.heightCm,
+              tdee: report.tdee,
+              weeklyPaceKg,
+              age: report.age,
+              unit: report.unit,
+          })
+        : null;
+
+    const minSimKg = report ? Math.max(25, Math.round(report.weightKg - 25)) : 40;
+    const maxSimKg = report ? Math.min(250, Math.round(report.weightKg + 25)) : 140;
+
+    const chartData = [...history]
+        .reverse()
+        .map((item) => ({
+            ...item,
+            weightPlot:
+                inputs.unit === 'metric'
+                    ? item.weightKg ?? null
+                    : item.weightLbs ?? null,
+        }));
 
     return (
         <section className="calculator-page">
             <div className="calc-page-header">
-                <div>
+                <div className="calc-header-copy">
                     <span className="calc-eyebrow">Health &amp; Metabolic Suite</span>
                     <h1>Health Tools &amp; BMI Calculator</h1>
                     <p>
-                        Calculate BMI, Mifflin-St Jeor BMR &amp; daily calories, Deurenberg body fat %
-                        estimate, water intake, Cut/Maintain/Bulk macros, fat-distribution ratios, and
-                        child/teen BMI-for-age guidance.
+                        Multi-profile BMI, Mifflin-St Jeor BMR &amp; TDEE, Deurenberg body fat %
+                        estimate, Ideal Body Weight, What-If weight simulator, Cut/Maintain/Bulk
+                        macros, Heart Rate zones, and Child/Teen mode.
                     </p>
                 </div>
                 <a
@@ -333,22 +474,91 @@ const Calculator = () => {
                 </a>
             </div>
 
+            {/* Multi-Profile Bar */}
+            <div className="calc-panel profile-bar">
+                <div className="profile-bar-left">
+                    <span className="profile-label">
+                        <FiUsers /> Profiles
+                    </span>
+                    <div className="profile-chips">
+                        {profilesState.profiles.map((prof) => (
+                            <div
+                                key={prof.id}
+                                className={`profile-chip ${prof.id === activeProfile.id ? 'active' : ''}`}
+                            >
+                                <button
+                                    type="button"
+                                    className="profile-chip-btn"
+                                    onClick={() => handleProfileSelect(prof.id)}
+                                >
+                                    {prof.name}
+                                </button>
+                                {profilesState.profiles.length > 1 && (
+                                    <button
+                                        type="button"
+                                        className="profile-chip-del"
+                                        onClick={() => handleDeleteProfile(prof.id)}
+                                        aria-label={`Delete profile ${prof.name}`}
+                                    >
+                                        ×
+                                    </button>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                {addingProfile ? (
+                    <form className="new-profile-form" onSubmit={handleCreateProfile}>
+                        <input
+                            type="text"
+                            maxLength={20}
+                            placeholder="Profile name..."
+                            value={newProfileName}
+                            onChange={(e) => setNewProfileName(e.target.value)}
+                            autoFocus
+                        />
+                        <button type="submit" className="btn-mini-save">
+                            Add
+                        </button>
+                        <button
+                            type="button"
+                            className="btn-mini-cancel"
+                            onClick={() => {
+                                setAddingProfile(false);
+                                setNewProfileName('');
+                            }}
+                        >
+                            Cancel
+                        </button>
+                    </form>
+                ) : (
+                    <button
+                        type="button"
+                        className="btn-add-profile"
+                        onClick={() => setAddingProfile(true)}
+                    >
+                        <FiUserPlus /> New Profile
+                    </button>
+                )}
+            </div>
+
             <div className="calculator-grid">
                 {/* Left Column: Form */}
                 <aside className="calc-panel form-panel">
                     <div className="panel-top">
-                        <h2>Your Measurements</h2>
+                        <h2>{activeProfile.name} &bull; Inputs</h2>
                         <div className="unit-switch" role="group" aria-label="Unit system">
                             <button
                                 type="button"
-                                className={unit === 'metric' ? 'active' : ''}
+                                className={inputs.unit === 'metric' ? 'active' : ''}
                                 onClick={() => handleUnitSwitch('metric')}
                             >
                                 Metric
                             </button>
                             <button
                                 type="button"
-                                className={unit === 'imperial' ? 'active' : ''}
+                                className={inputs.unit === 'imperial' ? 'active' : ''}
                                 onClick={() => handleUnitSwitch('imperial')}
                             >
                                 Imperial
@@ -366,8 +576,8 @@ const Calculator = () => {
                                     min="2"
                                     max="120"
                                     placeholder="Years"
-                                    value={age}
-                                    onChange={(e) => setAge(e.target.value)}
+                                    value={inputs.age}
+                                    onChange={(e) => updateActiveInputs({ age: e.target.value })}
                                     required
                                 />
                             </div>
@@ -375,8 +585,8 @@ const Calculator = () => {
                                 <label htmlFor="gender-select">Sex</label>
                                 <select
                                     id="gender-select"
-                                    value={gender}
-                                    onChange={(e) => setGender(e.target.value)}
+                                    value={inputs.gender}
+                                    onChange={(e) => updateActiveInputs({ gender: e.target.value })}
                                 >
                                     <option value="male">Male</option>
                                     <option value="female">Female</option>
@@ -396,7 +606,7 @@ const Calculator = () => {
 
                         <div className="field">
                             <label htmlFor="height-input">Height</label>
-                            {unit === 'metric' ? (
+                            {inputs.unit === 'metric' ? (
                                 <div className="input-unit-box">
                                     <input
                                         id="height-input"
@@ -405,8 +615,8 @@ const Calculator = () => {
                                         min="50"
                                         max="270"
                                         placeholder="e.g. 175"
-                                        value={height}
-                                        onChange={(e) => setHeight(e.target.value)}
+                                        value={inputs.height}
+                                        onChange={(e) => updateActiveInputs({ height: e.target.value })}
                                         required
                                     />
                                     <span>cm</span>
@@ -420,8 +630,10 @@ const Calculator = () => {
                                             min="1"
                                             max="8"
                                             placeholder="Feet"
-                                            value={heightFeet}
-                                            onChange={(e) => setHeightFeet(e.target.value)}
+                                            value={inputs.heightFeet}
+                                            onChange={(e) =>
+                                                updateActiveInputs({ heightFeet: e.target.value })
+                                            }
                                             required
                                         />
                                         <span>ft</span>
@@ -433,8 +645,10 @@ const Calculator = () => {
                                             max="11"
                                             step="any"
                                             placeholder="Inches"
-                                            value={heightInches}
-                                            onChange={(e) => setHeightInches(e.target.value)}
+                                            value={inputs.heightInches}
+                                            onChange={(e) =>
+                                                updateActiveInputs({ heightInches: e.target.value })
+                                            }
                                             required
                                         />
                                         <span>in</span>
@@ -452,12 +666,12 @@ const Calculator = () => {
                                         type="number"
                                         step="any"
                                         min="8"
-                                        placeholder={unit === 'metric' ? 'e.g. 72' : 'e.g. 158'}
-                                        value={weight}
-                                        onChange={(e) => setWeight(e.target.value)}
+                                        placeholder={inputs.unit === 'metric' ? 'e.g. 72' : 'e.g. 158'}
+                                        value={inputs.weight}
+                                        onChange={(e) => updateActiveInputs({ weight: e.target.value })}
                                         required
                                     />
-                                    <span>{unit === 'metric' ? 'kg' : 'lbs'}</span>
+                                    <span>{inputs.unit === 'metric' ? 'kg' : 'lbs'}</span>
                                 </div>
                             </div>
 
@@ -470,10 +684,12 @@ const Calculator = () => {
                                         step="any"
                                         min="8"
                                         placeholder="Optional"
-                                        value={targetWeight}
-                                        onChange={(e) => setTargetWeight(e.target.value)}
+                                        value={inputs.targetWeight}
+                                        onChange={(e) =>
+                                            updateActiveInputs({ targetWeight: e.target.value })
+                                        }
                                     />
-                                    <span>{unit === 'metric' ? 'kg' : 'lbs'}</span>
+                                    <span>{inputs.unit === 'metric' ? 'kg' : 'lbs'}</span>
                                 </div>
                             </div>
                         </div>
@@ -482,8 +698,8 @@ const Calculator = () => {
                             <label htmlFor="activity-select">Activity Level</label>
                             <select
                                 id="activity-select"
-                                value={activity}
-                                onChange={(e) => setActivity(e.target.value)}
+                                value={inputs.activity}
+                                onChange={(e) => updateActiveInputs({ activity: e.target.value })}
                             >
                                 {ACTIVITY_LEVELS.map((lvl) => (
                                     <option key={lvl.value} value={lvl.value}>
@@ -497,7 +713,7 @@ const Calculator = () => {
                             <label htmlFor="goal-mode-select">Macro &amp; Calorie Goal</label>
                             <select
                                 id="goal-mode-select"
-                                value={goalMode}
+                                value={inputs.goalMode}
                                 onChange={(e) => handleGoalChange(e.target.value)}
                             >
                                 <option value="cut">Cut — Fat Loss (−500 kcal/day)</option>
@@ -541,11 +757,13 @@ const Calculator = () => {
                                                         type="number"
                                                         step="any"
                                                         min="1"
-                                                        placeholder={unit === 'metric' ? '82' : '32'}
-                                                        value={waist}
-                                                        onChange={(e) => setWaist(e.target.value)}
+                                                        placeholder={inputs.unit === 'metric' ? '82' : '32'}
+                                                        value={inputs.waist}
+                                                        onChange={(e) =>
+                                                            updateActiveInputs({ waist: e.target.value })
+                                                        }
                                                     />
-                                                    <span>{unit === 'metric' ? 'cm' : 'in'}</span>
+                                                    <span>{inputs.unit === 'metric' ? 'cm' : 'in'}</span>
                                                 </div>
                                             </div>
                                             <div className="field">
@@ -556,11 +774,13 @@ const Calculator = () => {
                                                         type="number"
                                                         step="any"
                                                         min="1"
-                                                        placeholder={unit === 'metric' ? '96' : '38'}
-                                                        value={hip}
-                                                        onChange={(e) => setHip(e.target.value)}
+                                                        placeholder={inputs.unit === 'metric' ? '96' : '38'}
+                                                        value={inputs.hip}
+                                                        onChange={(e) =>
+                                                            updateActiveInputs({ hip: e.target.value })
+                                                        }
                                                     />
-                                                    <span>{unit === 'metric' ? 'cm' : 'in'}</span>
+                                                    <span>{inputs.unit === 'metric' ? 'cm' : 'in'}</span>
                                                 </div>
                                             </div>
                                             <div className="field">
@@ -571,11 +791,13 @@ const Calculator = () => {
                                                         type="number"
                                                         step="any"
                                                         min="1"
-                                                        placeholder={unit === 'metric' ? '38' : '15'}
-                                                        value={neck}
-                                                        onChange={(e) => setNeck(e.target.value)}
+                                                        placeholder={inputs.unit === 'metric' ? '38' : '15'}
+                                                        value={inputs.neck}
+                                                        onChange={(e) =>
+                                                            updateActiveInputs({ neck: e.target.value })
+                                                        }
                                                     />
-                                                    <span>{unit === 'metric' ? 'cm' : 'in'}</span>
+                                                    <span>{inputs.unit === 'metric' ? 'cm' : 'in'}</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -636,7 +858,7 @@ const Calculator = () => {
                                     {/* Primary BMI Hero Card */}
                                     <div className="calc-panel bmi-hero-card">
                                         <div className="bmi-hero-top">
-                                            <div>
+                                            <div className="bmi-hero-main">
                                                 <span className="kpi-label">Body Mass Index</span>
                                                 <div className="bmi-score-row">
                                                     <strong className="bmi-score">{report.bmi}</strong>
@@ -678,7 +900,6 @@ const Calculator = () => {
                                             </div>
                                         </div>
 
-                                        {/* Continuous BMI Gauge for Adults, Percentile Reference for Ages 2-19 */}
                                         {report.categoryInfo.isChildTeen ? (
                                             <div className="percentile-guide">
                                                 <div className="p-band p-under">
@@ -776,6 +997,48 @@ const Calculator = () => {
                                         </div>
                                     </div>
 
+                                    {/* Ideal Body Weight Card (Adults) */}
+                                    {report.idealBodyWeight && (
+                                        <div className="calc-panel ibw-card">
+                                            <div className="section-title-row">
+                                                <h3>
+                                                    <FiAward className="inline-title-icon" /> Ideal Body Weight
+                                                    Reference
+                                                </h3>
+                                                <span className="tag-muted">
+                                                    Avg: {report.idealBodyWeight.average}{' '}
+                                                    {report.idealBodyWeight.unitLabel}
+                                                </span>
+                                            </div>
+                                            <div className="ibw-grid">
+                                                <div className="comp-stat">
+                                                    <span>Devine Formula</span>
+                                                    <strong>
+                                                        {report.idealBodyWeight.devine}{' '}
+                                                        {report.idealBodyWeight.unitLabel}
+                                                    </strong>
+                                                    <small>Clinical standard</small>
+                                                </div>
+                                                <div className="comp-stat">
+                                                    <span>Robinson Formula</span>
+                                                    <strong>
+                                                        {report.idealBodyWeight.robinson}{' '}
+                                                        {report.idealBodyWeight.unitLabel}
+                                                    </strong>
+                                                    <small>1983 revision</small>
+                                                </div>
+                                                <div className="comp-stat">
+                                                    <span>Miller Formula</span>
+                                                    <strong>
+                                                        {report.idealBodyWeight.miller}{' '}
+                                                        {report.idealBodyWeight.unitLabel}
+                                                    </strong>
+                                                    <small>Balanced frame</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+
                                     {/* Optional Fat Distribution & US Navy Body Composition Card */}
                                     {(report.fatDistribution || report.navyBodyComp) && (
                                         <div className="calc-panel body-comp-card">
@@ -834,7 +1097,8 @@ const Calculator = () => {
                                                     <h3>Macro Splitter</h3>
                                                     <p className="macro-sub">
                                                         <strong>{activeMacros.goalLabel}</strong> Target:{' '}
-                                                        <strong>{activeMacros.dailyCalories} kcal/day</strong>
+                                                        <strong>{activeMacros.dailyCalories} kcal/day</strong>{' '}
+                                                        &bull; Fiber: <strong>{activeMacros.fiber}g</strong>
                                                     </p>
                                                 </div>
 
@@ -844,7 +1108,7 @@ const Calculator = () => {
                                                             <button
                                                                 key={key}
                                                                 type="button"
-                                                                className={goalMode === key ? 'active' : ''}
+                                                                className={inputs.goalMode === key ? 'active' : ''}
                                                                 onClick={() => handleGoalChange(key)}
                                                                 title={item.label}
                                                             >
@@ -859,8 +1123,10 @@ const Calculator = () => {
                                                     <select
                                                         aria-label="Macro diet split"
                                                         className="macro-preset-select"
-                                                        value={macroPreset}
-                                                        onChange={(e) => setMacroPreset(e.target.value)}
+                                                        value={inputs.macroPreset}
+                                                        onChange={(e) =>
+                                                            updateActiveInputs({ macroPreset: e.target.value })
+                                                        }
                                                     >
                                                         {Object.entries(MACRO_PRESETS).map(([key, item]) => (
                                                             <option key={key} value={key}>
@@ -908,6 +1174,135 @@ const Calculator = () => {
                                                         <span>Fats ({activeMacros.fatsPct}%)</span>
                                                     </div>
                                                 </div>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Interactive What-If Weight Simulator */}
+                                    {whatIfResult && (
+                                        <div className="calc-panel simulator-card">
+                                            <div className="section-title-row">
+                                                <h3>
+                                                    <FiSliders className="inline-title-icon" /> Interactive
+                                                    What-If Weight Simulator
+                                                </h3>
+                                                <span className="tag-muted">
+                                                    Simulating{' '}
+                                                    {fromMetricWeight(
+                                                        simWeightKg ?? report.weightKg,
+                                                        report.unit
+                                                    ).toFixed(1)}{' '}
+                                                    {whatIfResult.unitLabel}
+                                                </span>
+                                            </div>
+
+                                            <div className="sim-controls-grid">
+                                                <div className="sim-slider-box">
+                                                    <div className="sim-label-row">
+                                                        <label htmlFor="sim-weight-range">
+                                                            Simulated Goal Weight
+                                                        </label>
+                                                        <strong>
+                                                            {fromMetricWeight(
+                                                                simWeightKg ?? report.weightKg,
+                                                                report.unit
+                                                            ).toFixed(1)}{' '}
+                                                            {whatIfResult.unitLabel}
+                                                        </strong>
+                                                    </div>
+                                                    <input
+                                                        id="sim-weight-range"
+                                                        type="range"
+                                                        min={minSimKg}
+                                                        max={maxSimKg}
+                                                        step="0.5"
+                                                        value={simWeightKg ?? report.weightKg}
+                                                        onChange={(e) =>
+                                                            setSimWeightKg(parseFloat(e.target.value))
+                                                        }
+                                                    />
+                                                </div>
+
+                                                <div className="sim-pace-box">
+                                                    <label htmlFor="sim-pace-select">Weekly Pace</label>
+                                                    <select
+                                                        id="sim-pace-select"
+                                                        value={weeklyPaceKg}
+                                                        onChange={(e) =>
+                                                            setWeeklyPaceKg(parseFloat(e.target.value))
+                                                        }
+                                                    >
+                                                        <option value="0.25">
+                                                            Gentle ({report.unit === 'metric' ? '0.25 kg' : '0.55 lb'}/wk)
+                                                        </option>
+                                                        <option value="0.5">
+                                                            Steady ({report.unit === 'metric' ? '0.50 kg' : '1.10 lb'}/wk)
+                                                        </option>
+                                                        <option value="0.75">
+                                                            Active ({report.unit === 'metric' ? '0.75 kg' : '1.65 lb'}/wk)
+                                                        </option>
+                                                        <option value="1">
+                                                            Intensive ({report.unit === 'metric' ? '1.00 kg' : '2.20 lb'}/wk)
+                                                        </option>
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <div className="sim-results-grid">
+                                                <div className="comp-stat">
+                                                    <span>Projected BMI</span>
+                                                    <strong>{whatIfResult.projectedBmi}</strong>
+                                                    <small>{whatIfResult.projectedCategory.label}</small>
+                                                </div>
+                                                <div className="comp-stat">
+                                                    <span>Daily Calorie Target</span>
+                                                    <strong>{whatIfResult.dailyCalories} kcal</strong>
+                                                    <small>
+                                                        {whatIfResult.direction === 'maintain'
+                                                            ? 'Maintenance'
+                                                            : `${whatIfResult.direction === 'lose' ? 'Lose' : 'Gain'} ${whatIfResult.diffDisplay} ${whatIfResult.unitLabel}`}
+                                                    </small>
+                                                </div>
+                                                <div className="comp-stat">
+                                                    <span>Estimated Timeline</span>
+                                                    <strong>
+                                                        {whatIfResult.weeks === 0
+                                                            ? 'Now'
+                                                            : `${whatIfResult.weeks} wks`}
+                                                    </strong>
+                                                    <small>{whatIfResult.targetDateLabel}</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Heart Rate Training Zones */}
+                                    {report.heartRateZones && (
+                                        <div className="calc-panel hr-zones-card">
+                                            <div className="section-title-row">
+                                                <h3>
+                                                    <FiHeart className="inline-title-icon hr-heart" /> Heart Rate
+                                                    Training Zones
+                                                </h3>
+                                                <span className="tag-muted">
+                                                    Est. Max HR: {report.heartRateZones.maxHr} bpm (Tanaka)
+                                                </span>
+                                            </div>
+                                            <div className="hr-zones-list">
+                                                {report.heartRateZones.zones.map((z) => (
+                                                    <div key={z.zone} className={`hr-zone-row ${z.tone}`}>
+                                                        <div className="hr-zone-meta">
+                                                            <strong>{z.zone}</strong>
+                                                            <span>{z.name}</span>
+                                                        </div>
+                                                        <div className="hr-zone-right">
+                                                            <span className="hr-pct">{z.pct}</span>
+                                                            <strong>
+                                                                {z.min}–{z.max} bpm
+                                                            </strong>
+                                                        </div>
+                                                    </div>
+                                                ))}
                                             </div>
                                         </div>
                                     )}
@@ -962,6 +1357,10 @@ const Calculator = () => {
                                 </div>
 
                                 <div className="export-actions-bar">
+                                    <button type="button" className="btn-export" onClick={handleCopySummary}>
+                                        {copied ? <FiCheck /> : <FiCopy />}
+                                        {copied ? 'Copied Summary' : 'Copy Summary'}
+                                    </button>
                                     <button type="button" className="btn-export" onClick={handleExportPNG}>
                                         <FiDownload /> Export Report (PNG)
                                     </button>
@@ -978,11 +1377,12 @@ const Calculator = () => {
                                 <div className="empty-icon">
                                     <FiActivity size={36} />
                                 </div>
-                                <h2>Ready to Analyze Your Metrics</h2>
+                                <h2>Ready to Analyze {activeProfile.name}</h2>
                                 <p>
-                                    Enter your age, height, weight, and activity level on the left to
-                                    generate your full BMI, BMR &amp; TDEE, Deurenberg body fat %, water
-                                    intake, Cut/Maintain/Bulk macros, and fat-distribution report.
+                                    Enter age, height, weight, and activity level to unlock BMI, Ideal
+                                    Body Weight, BMR &amp; TDEE, Deurenberg body fat %, hydration,
+                                    Cut/Maintain/Bulk macros, Heart Rate zones, and the What-If weight
+                                    simulator.
                                 </p>
                             </Motion.div>
                         )}
@@ -993,10 +1393,28 @@ const Calculator = () => {
                         <div className="calc-panel history-panel">
                             <div className="history-top">
                                 <div>
-                                    <h3>Progress History</h3>
+                                    <h3>{activeProfile.name} &bull; Progress History</h3>
                                     <p>Last {history.length} saved check-ins</p>
                                 </div>
                                 <div className="history-buttons">
+                                    {history.length > 1 && (
+                                        <div className="goal-pills" role="group" aria-label="Chart metric">
+                                            <button
+                                                type="button"
+                                                className={chartMetric === 'bmi' ? 'active' : ''}
+                                                onClick={() => setChartMetric('bmi')}
+                                            >
+                                                BMI
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className={chartMetric === 'weight' ? 'active' : ''}
+                                                onClick={() => setChartMetric('weight')}
+                                            >
+                                                Weight
+                                            </button>
+                                        </div>
+                                    )}
                                     <button type="button" className="btn-ghost" onClick={handleExportCSV}>
                                         <FiDownload size={14} /> CSV
                                     </button>
@@ -1013,7 +1431,10 @@ const Calculator = () => {
                             {history.length > 1 && (
                                 <div className="chart-wrap">
                                     <ResponsiveContainer width="100%" height={200}>
-                                        <LineChart data={chartData} margin={{ top: 10, right: 16, bottom: 0, left: -16 }}>
+                                        <LineChart
+                                            data={chartData}
+                                            margin={{ top: 10, right: 16, bottom: 0, left: -16 }}
+                                        >
                                             <CartesianGrid strokeDasharray="3 3" opacity={0.2} vertical={false} />
                                             <XAxis
                                                 dataKey="date"
@@ -1037,11 +1458,20 @@ const Calculator = () => {
                                             />
                                             <Line
                                                 type="monotone"
-                                                dataKey="bmi"
-                                                name="BMI"
-                                                stroke="#0ea5e9"
+                                                dataKey={chartMetric === 'bmi' ? 'bmi' : 'weightPlot'}
+                                                name={
+                                                    chartMetric === 'bmi'
+                                                        ? 'BMI'
+                                                        : `Weight (${inputs.unit === 'metric' ? 'kg' : 'lbs'})`
+                                                }
+                                                stroke={chartMetric === 'bmi' ? '#0ea5e9' : '#14b8a6'}
                                                 strokeWidth={3}
-                                                dot={{ r: 4, fill: '#0ea5e9', strokeWidth: 2, stroke: '#ffffff' }}
+                                                dot={{
+                                                    r: 4,
+                                                    fill: chartMetric === 'bmi' ? '#0ea5e9' : '#14b8a6',
+                                                    strokeWidth: 2,
+                                                    stroke: '#ffffff',
+                                                }}
                                                 activeDot={{ r: 6 }}
                                             />
                                         </LineChart>

@@ -158,6 +158,28 @@ export function getHealthyWeightRange(heightCm, unit) {
     };
 }
 
+export function calculateIdealBodyWeight(heightCm, gender, unit) {
+    if (!heightCm || heightCm < 120) return null;
+    const totalInches = heightCm / INCH_TO_CM;
+    const inchesOver60 = totalInches - 60;
+
+    const devineKg = gender === 'male' ? 50 + 2.3 * inchesOver60 : 45.5 + 2.3 * inchesOver60;
+    const robinsonKg = gender === 'male' ? 52 + 1.9 * inchesOver60 : 49 + 1.7 * inchesOver60;
+    const millerKg = gender === 'male' ? 56.2 + 1.41 * inchesOver60 : 53.1 + 1.36 * inchesOver60;
+    const averageKg = (devineKg + robinsonKg + millerKg) / 3;
+
+    if (averageKg <= 20) return null;
+
+    const unitLabel = unit === 'metric' ? 'kg' : 'lbs';
+    return {
+        devine: fromMetricWeight(devineKg, unit).toFixed(1),
+        robinson: fromMetricWeight(robinsonKg, unit).toFixed(1),
+        miller: fromMetricWeight(millerKg, unit).toFixed(1),
+        average: fromMetricWeight(averageKg, unit).toFixed(1),
+        unitLabel,
+    };
+}
+
 export function getBMIGaugePercent(bmi) {
     const minScale = 15;
     const maxScale = 40;
@@ -223,6 +245,63 @@ export function calculateGoalProjection(currentWeightKg, targetWeightKg, tdee, u
     };
 }
 
+export function calculateWhatIfProjection({
+    currentWeightKg,
+    simWeightKg,
+    heightCm,
+    tdee,
+    weeklyPaceKg,
+    age,
+    unit,
+}) {
+    if (!currentWeightKg || !simWeightKg || !heightCm || !tdee) return null;
+
+    const projectedBmi = calculateBMI(simWeightKg, heightCm);
+    const projectedCategory = getBMICategory(projectedBmi, age);
+    const diffKg = simWeightKg - currentWeightKg; // negative = losing, positive = gaining
+    const isMaintain = Math.abs(diffKg) < 0.2;
+
+    if (isMaintain) {
+        return {
+            projectedBmi,
+            projectedCategory,
+            diffDisplay: '0.0',
+            direction: 'maintain',
+            dailyCalories: tdee,
+            days: 0,
+            weeks: 0,
+            targetDateLabel: 'Current weight',
+            unitLabel: unit === 'metric' ? 'kg' : 'lbs',
+        };
+    }
+
+    const paceAbs = Math.max(0.15, Math.abs(weeklyPaceKg || 0.5));
+    const dailyDeltaMag = Math.round((paceAbs * 7700) / 7);
+    const isLoss = diffKg < 0;
+    const dailyCalories = Math.max(1200, isLoss ? tdee - dailyDeltaMag : tdee + dailyDeltaMag);
+    const days = Math.ceil((Math.abs(diffKg) * 7700) / dailyDeltaMag);
+    const weeks = Math.ceil(days / 7);
+
+    const targetDate = new Date();
+    targetDate.setDate(targetDate.getDate() + days);
+
+    return {
+        projectedBmi,
+        projectedCategory,
+        diffDisplay: fromMetricWeight(Math.abs(diffKg), unit).toFixed(1),
+        direction: isLoss ? 'lose' : 'gain',
+        dailyCalories,
+        days,
+        weeks,
+        targetDateLabel: targetDate.toLocaleDateString(undefined, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+        }),
+        unitLabel: unit === 'metric' ? 'kg' : 'lbs',
+    };
+}
+
 export function calculateMacros(tdee, goalMode = 'maintain', presetKey = 'balanced') {
     if (!tdee) return null;
     const mode = GOAL_MODES[goalMode] || GOAL_MODES.maintain;
@@ -231,6 +310,7 @@ export function calculateMacros(tdee, goalMode = 'maintain', presetKey = 'balanc
     const protein = Math.round((dailyCalories * preset.proteinPct) / 4);
     const carbs = Math.round((dailyCalories * preset.carbsPct) / 4);
     const fats = Math.round((dailyCalories * preset.fatsPct) / 9);
+    const fiber = Math.round((dailyCalories / 1000) * 14);
 
     return {
         dailyCalories,
@@ -238,6 +318,7 @@ export function calculateMacros(tdee, goalMode = 'maintain', presetKey = 'balanc
         protein,
         carbs,
         fats,
+        fiber,
         presetLabel: preset.label,
         proteinPct: Math.round(preset.proteinPct * 100),
         carbsPct: Math.round(preset.carbsPct * 100),
@@ -253,6 +334,20 @@ export function calculateHydration(weightKg, activityMultiplier) {
     const ounces = Math.round(liters * 33.814);
     const glasses = Math.round(liters / 0.25);
     return { liters, ounces, glasses };
+}
+
+export function calculateHeartRateZones(age) {
+    const parsedAge = parseInt(age, 10);
+    if (!Number.isFinite(parsedAge) || parsedAge < 2 || parsedAge > 120) return null;
+    const maxHr = Math.round(208 - 0.7 * parsedAge); // Tanaka equation
+    const zones = [
+        { zone: 'Zone 1', name: 'Recovery', pct: '50–60%', min: Math.round(maxHr * 0.5), max: Math.round(maxHr * 0.6), tone: 'z1' },
+        { zone: 'Zone 2', name: 'Fat Burn / Aerobic', pct: '60–70%', min: Math.round(maxHr * 0.6), max: Math.round(maxHr * 0.7), tone: 'z2' },
+        { zone: 'Zone 3', name: 'Cardio Tempo', pct: '70–80%', min: Math.round(maxHr * 0.7), max: Math.round(maxHr * 0.8), tone: 'z3' },
+        { zone: 'Zone 4', name: 'Threshold', pct: '80–90%', min: Math.round(maxHr * 0.8), max: Math.round(maxHr * 0.9), tone: 'z4' },
+        { zone: 'Zone 5', name: 'Peak Effort', pct: '90–100%', min: Math.round(maxHr * 0.9), max: maxHr, tone: 'z5' },
+    ];
+    return { maxHr, zones };
 }
 
 export function getBodyFatCategory(bf, gender) {
