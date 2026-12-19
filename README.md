@@ -1,6 +1,6 @@
 # FitMetrics Pro — Body Mass & Health Tools Suite
 
-A modern, responsive React application for calculating Body Mass Index (BMI) and essential health metrics—including BMR & daily calories, Deurenberg body fat % estimates, hydration targets, Cut/Maintain/Bulk macronutrient splits, fat-distribution ratios, and Child/Teen BMI-for-age percentile guidance.
+A modern, responsive React application (from `320px` mobile screens to desktop) for calculating Body Mass Index (BMI) and essential health & fitness metrics—including multi-profile tracking, Ideal Body Weight, an interactive What-If weight simulator, BMR & daily calories, Deurenberg body fat % estimates, hydration targets, Cut/Maintain/Bulk macronutrient splits, fat-distribution ratios, Heart Rate training zones, and Child/Teen BMI-for-age percentile guidance.
 
 ## Live Demo
 
@@ -8,14 +8,18 @@ A modern, responsive React application for calculating Body Mass Index (BMI) and
 
 ## Health Tools & Features
 
-- **BMI & Dual Unit Support**: Instant Metric (`cm`, `kg`) and Imperial (`ft`/`in`, `lbs`) calculations with automatic field conversion, BMI Prime, and healthy weight range.
+- **Multi-Profile Manager**: Create, switch, and delete independent user or phase profiles, each with saved inputs and separate progress history.
+- **BMI & Dual Unit Support**: Instant Metric (`cm`, `kg`) and Imperial (`ft`/`in`, `lbs`) calculations with automatic field conversion, BMI Prime, continuous gauge, and healthy weight range.
+- **Ideal Body Weight (IBW)**: Computes Devine, Robinson, Miller, and average clinical IBW benchmarks.
 - **BMR & Daily Calories**: Uses the **Mifflin-St Jeor** formula with activity-level multipliers to estimate maintenance calories (TDEE).
 - **Body Fat % Estimate**: Uses the **Deurenberg** formula (clearly labeled as an estimate), plus optional **US Navy** circumference refinement.
 - **Water Intake Calculator**: Suggests daily water intake in liters, glasses, and fluid ounces from weight and activity level.
-- **Macro Splitter**: Splits daily calories into protein, carbs, and fats for **Cut**, **Maintain**, or **Bulk** goals with selectable macro ratio presets.
+- **Macro Splitter**: Splits daily calories into protein, carbs, fats, and fiber targets for **Cut**, **Maintain**, or **Bulk** goals with selectable macro ratio presets.
+- **Interactive What-If Weight Simulator**: Adjust target weight and weekly pace via slider to preview projected BMI, daily calories, and estimated target completion date.
+- **Heart Rate Training Zones**: Calculates Tanaka Max HR and Zones 1–5 (Recovery through Peak Effort).
 - **Waist-to-Height & Waist-to-Hip Ratios**: Evaluates central fat distribution (`WHtR` and sex-specific `WHR` thresholds) that BMI misses.
 - **Child / Teen Mode (Ages 2–19)**: Automatically activates for ages 2–19 and explains that **BMI-for-age percentiles** apply instead of adult BMI categories.
-- **Progress History & Exports**: Local history tracking with Recharts trend chart, CSV history export, and PNG report export.
+- **Progress History & Exports**: Dual-mode BMI/Weight Recharts trend chart, CSV history export, PNG report export, and one-click clipboard summary copy.
 
 ## Tech Stack
 

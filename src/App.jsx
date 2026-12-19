@@ -19,6 +19,12 @@ const App = () => {
                             <Route path="/about" element={<About />} />
                         </Routes>
                     </main>
+                    <footer className="app-footer">
+                        <p>
+                            FitMetrics Pro &bull; Educational health &amp; fitness metrics. Not a
+                            substitute for clinical medical advice.
+                        </p>
+                    </footer>
                 </div>
             </BrowserRouter>
         </ThemeProvider>
