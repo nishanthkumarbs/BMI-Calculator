@@ -5,6 +5,7 @@ import Navbar from './Components/Navbar/Navbar';
 import Home from './Components/Home/Home';
 import Calculator from './Components/Calculator/Calculator';
 import About from './Components/About/About';
+import { AdBanner320x50, NativeAdSlot } from './Components/Ads/AdSlots';
 
 const App = () => {
     return (
@@ -13,11 +14,13 @@ const App = () => {
                 <div className="app-shell">
                     <Navbar />
                     <main className="app-main">
+                        <AdBanner320x50 />
                         <Routes>
                             <Route path="/" element={<Home />} />
                             <Route path="/calculator" element={<Calculator />} />
                             <Route path="/about" element={<About />} />
                         </Routes>
+                        <NativeAdSlot />
                     </main>
                     <footer className="app-footer">
                         <p>

@@ -1,0 +1,58 @@
+.ad-slot-shell {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+}
+
+.ad-slot-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+}
+
+.ad-banner-shell {
+    margin-bottom: 1.25rem;
+}
+
+.ad-banner-frame {
+    width: 100%;
+    max-width: 320px;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.ad-banner-frame iframe {
+    max-width: 100% !important;
+    border: 0;
+}
+
+.ad-native-shell {
+    margin-top: 1.75rem;
+}
+
+.ad-native-wrap {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+@media (max-width: 360px) {
+    .ad-slot-shell {
+        padding: 0.5rem 0.25rem;
+    }
+}
