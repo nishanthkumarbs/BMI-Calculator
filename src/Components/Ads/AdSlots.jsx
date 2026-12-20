@@ -78,3 +78,20 @@ export const NativeAdSlot = () => {
         </aside>
     );
 };
+
+/**
+ * Direct-link sponsored hyperlink slot using a standard HTML <a> tag.
+ */
+export const SponsoredLinkSlot = () => (
+    <aside className="ad-slot-shell ad-link-shell" aria-label="Sponsored Link">
+        <span className="ad-slot-label">Sponsored</span>
+        <a
+            href="https://araplhn.org/4/5b72b5ff51a5ed9db21e3206250698a5"
+            target="_blank"
+            rel="noopener noreferrer sponsored"
+            className="ad-direct-link"
+        >
+            Explore Recommended Health &amp; Wellness Offers &rarr;
+        </a>
+    </aside>
+);
