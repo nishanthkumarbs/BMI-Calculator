@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import html2canvas from 'html2canvas';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { FiActivity, FiFileText } from 'react-icons/fi';
 import { useTheme } from '../../context/themeContext';
@@ -32,6 +31,7 @@ import {
     loadProfilesState,
     saveProfilesState,
 } from '../../utils/profilesStorage';
+import { buildHistoryCsv } from '../../utils/csvExport';
 import ProfileBar from './components/ProfileBar';
 import MetricsForm from './components/MetricsForm';
 import ResultsDashboard from './components/ResultsDashboard';
@@ -50,10 +50,11 @@ const Calculator = () => {
     const history = activeProfile.history;
 
     const [showBodyComp, setShowBodyComp] = useState(false);
-    const [formError, setFormError] = useState('');
+    const [fieldErrors, setFieldErrors] = useState({});
     const [compWarning, setCompWarning] = useState('');
     const [report, setReport] = useState(null);
     const [copied, setCopied] = useState(false);
+    const [exportStatus, setExportStatus] = useState(null);
     const [chartMetric, setChartMetric] = useState('bmi');
     const [simWeightKg, setSimWeightKg] = useState(null);
     const [weeklyPaceKg, setWeeklyPaceKg] = useState(0.5);
@@ -62,6 +63,11 @@ const Calculator = () => {
         saveProfilesState(profilesState);
     }, [profilesState]);
 
+    const showExportMessage = (type, message) => {
+        setExportStatus({ type, message });
+        setTimeout(() => setExportStatus(null), 3000);
+    };
+
     const updateActiveInputs = (patch) => {
         setProfilesState((prev) => ({
             ...prev,
@@ -69,14 +75,27 @@ const Calculator = () => {
                 p.id === prev.activeProfileId ? { ...p, inputs: { ...p.inputs, ...patch } } : p
             ),
         }));
+        if (Object.keys(fieldErrors).length > 0) {
+            setFieldErrors((prev) => {
+                const next = { ...prev };
+                if ('age' in patch) delete next.age;
+                if ('height' in patch || 'heightFeet' in patch || 'heightInches' in patch) {
+                    delete next.height;
+                }
+                if ('weight' in patch) delete next.weight;
+                if ('targetWeight' in patch) delete next.targetWeight;
+                return next;
+            });
+        }
     };
 
     const handleProfileSelect = (id) => {
         setProfilesState((prev) => ({ ...prev, activeProfileId: id }));
         setReport(null);
-        setFormError('');
+        setFieldErrors({});
         setCompWarning('');
         setSimWeightKg(null);
+        setExportStatus(null);
     };
 
     const handleCreateProfile = (name) => {
@@ -86,9 +105,18 @@ const Calculator = () => {
             activeProfileId: created.id,
         }));
         setReport(null);
-        setFormError('');
+        setFieldErrors({});
         setCompWarning('');
         setSimWeightKg(null);
+        setExportStatus(null);
+    };
+
+    const handleRenameProfile = (id, nextName) => {
+        setProfilesState((prev) => ({
+            ...prev,
+            profiles: prev.profiles.map((p) => (p.id === id ? { ...p, name: nextName } : p)),
+        }));
+        setReport((prev) => (prev ? { ...prev, profileName: nextName } : prev));
     };
 
     const handleDeleteProfile = (id) => {
@@ -101,6 +129,7 @@ const Calculator = () => {
         });
         setReport(null);
         setSimWeightKg(null);
+        setExportStatus(null);
     };
 
     const handleUnitSwitch = (nextUnit) => {
@@ -137,7 +166,7 @@ const Calculator = () => {
         }
 
         updateActiveInputs(patch);
-        setFormError('');
+        setFieldErrors({});
         setCompWarning('');
     };
 
@@ -147,20 +176,41 @@ const Calculator = () => {
             goalMode: nextGoal,
             ...(suggestedPreset ? { macroPreset: suggestedPreset } : {}),
         });
+
+        setReport((prev) => {
+            if (!prev || prev.categoryInfo.isChildTeen) return prev;
+            const targetKg = inputs.targetWeight
+                ? toMetricWeightKg(prev.unit, inputs.targetWeight)
+                : null;
+            const currentProjectionMatches =
+                targetKg &&
+                calculateGoalProjection(prev.weightKg, targetKg, prev.tdee, prev.unit, nextGoal)
+                    ?.goalKey === nextGoal;
+
+            const updatedProjection = calculateGoalProjection(
+                prev.weightKg,
+                currentProjectionMatches ? targetKg : null,
+                prev.tdee,
+                prev.unit,
+                nextGoal
+            );
+            return { ...prev, goalProjection: updatedProjection };
+        });
     };
 
     const handleReset = () => {
         updateActiveInputs({ ...DEFAULT_FORM_VALUES });
-        setFormError('');
+        setFieldErrors({});
         setCompWarning('');
         setReport(null);
         setSimWeightKg(null);
+        setExportStatus(null);
     };
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        setFormError('');
         setCompWarning('');
+        setExportStatus(null);
 
         const heightCm = toMetricHeightCm(
             inputs.unit,
@@ -171,24 +221,27 @@ const Calculator = () => {
         const weightKg = toMetricWeightKg(inputs.unit, inputs.weight);
         const parsedAge = parseInt(inputs.age, 10);
 
+        const nextErrors = {};
         if (!Number.isFinite(parsedAge) || parsedAge < 2 || parsedAge > 120) {
-            setFormError('Please enter a valid age between 2 and 120.');
-            return;
+            nextErrors.age = 'Enter a valid age between 2 and 120.';
         }
         if (!heightCm || heightCm < 50 || heightCm > 270) {
-            setFormError('Please enter a realistic height.');
-            return;
+            nextErrors.height = 'Enter a realistic height.';
         }
         if (!weightKg || weightKg < 8 || weightKg > 400) {
-            setFormError('Please enter a realistic weight.');
-            return;
+            nextErrors.weight = 'Enter a realistic weight.';
         }
 
         const targetKg = inputs.targetWeight ? toMetricWeightKg(inputs.unit, inputs.targetWeight) : null;
         if (inputs.targetWeight && (!targetKg || targetKg < 8 || targetKg > 400)) {
-            setFormError('Please enter a valid target weight.');
+            nextErrors.targetWeight = 'Enter a valid target weight.';
+        }
+
+        if (Object.keys(nextErrors).length > 0) {
+            setFieldErrors(nextErrors);
             return;
         }
+        setFieldErrors({});
 
         const bmi = calculateBMI(weightKg, heightCm);
         const categoryInfo = getBMICategory(bmi, parsedAge);
@@ -201,16 +254,20 @@ const Calculator = () => {
 
         const bmr = calculateBMR(weightKg, heightCm, parsedAge, inputs.gender);
         const tdee = calculateTDEE(bmr, inputs.activity);
-        const goalProjection = calculateGoalProjection(
-            weightKg,
-            targetKg,
-            tdee,
-            inputs.unit,
-            inputs.goalMode
-        );
 
-        if (goalProjection?.goalKey && goalProjection.goalKey !== inputs.goalMode) {
-            updateActiveInputs({ goalMode: goalProjection.goalKey });
+        const effectiveGoalMode = categoryInfo.isChildTeen ? 'maintain' : inputs.goalMode;
+        const goalProjection = categoryInfo.isChildTeen
+            ? null
+            : calculateGoalProjection(weightKg, targetKg, tdee, inputs.unit, effectiveGoalMode);
+
+        if (!categoryInfo.isChildTeen && goalProjection?.goalKey && goalProjection.goalKey !== inputs.goalMode) {
+            const syncedPreset = GOAL_MODES[goalProjection.goalKey]?.defaultPreset;
+            updateActiveInputs({
+                goalMode: goalProjection.goalKey,
+                ...(syncedPreset ? { macroPreset: syncedPreset } : {}),
+            });
+        } else if (categoryInfo.isChildTeen && inputs.goalMode !== 'maintain') {
+            updateActiveInputs({ goalMode: 'maintain' });
         }
 
         const hydration = calculateHydration(weightKg, inputs.activity);
@@ -291,11 +348,21 @@ const Calculator = () => {
 
         setProfilesState((prev) => ({
             ...prev,
-            profiles: prev.profiles.map((p) =>
-                p.id === prev.activeProfileId
-                    ? { ...p, history: [newEntry, ...p.history].slice(0, 20) }
-                    : p
-            ),
+            profiles: prev.profiles.map((p) => {
+                if (p.id !== prev.activeProfileId) return p;
+                const latest = p.history[0];
+                const isDuplicate =
+                    latest &&
+                    latest.bmi === newEntry.bmi &&
+                    latest.weightDisplay === newEntry.weightDisplay &&
+                    latest.tdee === newEntry.tdee &&
+                    latest.bodyFatPct === newEntry.bodyFatPct;
+
+                const nextHistory = isDuplicate
+                    ? [{ ...latest, date: newEntry.date, fullDate: newEntry.fullDate }, ...p.history.slice(1)]
+                    : [newEntry, ...p.history].slice(0, 20);
+                return { ...p, history: nextHistory };
+            }),
         }));
     };
 
@@ -321,19 +388,26 @@ const Calculator = () => {
 
     const handleExportPNG = async () => {
         if (!resultRef.current) return;
-        const canvas = await html2canvas(resultRef.current, {
-            backgroundColor: theme === 'dark' ? '#0f172a' : '#f1f5f9',
-            scale: 2,
-        });
-        const link = document.createElement('a');
-        link.download = `FitMetrics_${activeProfile.name}_${new Date().toISOString().slice(0, 10)}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
+        try {
+            const { default: html2canvas } = await import('html2canvas');
+            const canvas = await html2canvas(resultRef.current, {
+                backgroundColor: theme === 'dark' ? '#0f172a' : '#f1f5f9',
+                scale: 2,
+            });
+            const link = document.createElement('a');
+            link.download = `FitMetrics_${activeProfile.name}_${new Date().toISOString().slice(0, 10)}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showExportMessage('success', 'PNG report downloaded.');
+        } catch {
+            showExportMessage('error', 'Could not export PNG report.');
+        }
     };
 
     const handleCopySummary = async () => {
         if (!report) return;
-        const macrosSnapshot = calculateMacros(report.tdee, inputs.goalMode, inputs.macroPreset);
+        const effectiveGoal = report.categoryInfo.isChildTeen ? 'maintain' : inputs.goalMode;
+        const macrosSnapshot = calculateMacros(report.tdee, effectiveGoal, inputs.macroPreset);
         const lines = [
             `FitMetrics Pro Report — ${report.profileName}`,
             `BMI: ${report.bmi} (${report.categoryInfo.detailedLabel})`,
@@ -350,27 +424,21 @@ const Calculator = () => {
             .join('\n');
 
         try {
+            if (!navigator.clipboard?.writeText) {
+                throw new Error('Clipboard unavailable');
+            }
             await navigator.clipboard.writeText(lines);
             setCopied(true);
+            showExportMessage('success', 'Summary copied to clipboard.');
             setTimeout(() => setCopied(false), 2000);
         } catch {
-            // Clipboard permission denied fallback ignored silently
+            showExportMessage('error', 'Clipboard access was denied by browser.');
         }
     };
 
     const handleExportCSV = () => {
         if (history.length === 0) return;
-        const headers = ['Profile', 'Timestamp', 'BMI', 'Category', 'Weight', 'TDEE (kcal)', 'Body Fat (%)'];
-        const rows = history.map((item) => [
-            `"${activeProfile.name}"`,
-            `"${item.fullDate}"`,
-            item.bmi,
-            `"${item.category}"`,
-            `"${item.weightDisplay || '-'}"`,
-            item.tdee || '-',
-            item.bodyFatPct ?? '-',
-        ]);
-        const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+        const csvContent = buildHistoryCsv(activeProfile.name, history);
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -381,20 +449,25 @@ const Calculator = () => {
     };
 
     const activeMacros = report
-        ? calculateMacros(report.tdee, inputs.goalMode, inputs.macroPreset)
+        ? calculateMacros(
+              report.tdee,
+              report.categoryInfo.isChildTeen ? 'maintain' : inputs.goalMode,
+              inputs.macroPreset
+          )
         : null;
 
-    const whatIfResult = report
-        ? calculateWhatIfProjection({
-              currentWeightKg: report.weightKg,
-              simWeightKg: simWeightKg ?? report.weightKg,
-              heightCm: report.heightCm,
-              tdee: report.tdee,
-              weeklyPaceKg,
-              age: report.age,
-              unit: report.unit,
-          })
-        : null;
+    const whatIfResult =
+        report && !report.categoryInfo.isChildTeen
+            ? calculateWhatIfProjection({
+                  currentWeightKg: report.weightKg,
+                  simWeightKg: simWeightKg ?? report.weightKg,
+                  heightCm: report.heightCm,
+                  tdee: report.tdee,
+                  weeklyPaceKg,
+                  age: report.age,
+                  unit: report.unit,
+              })
+            : null;
 
     const youthInputActive = inputs.age !== '' && isChildOrTeen(inputs.age);
 
@@ -425,6 +498,7 @@ const Calculator = () => {
                 activeProfileId={activeProfile.id}
                 onSelectProfile={handleProfileSelect}
                 onCreateProfile={handleCreateProfile}
+                onRenameProfile={handleRenameProfile}
                 onDeleteProfile={handleDeleteProfile}
             />
 
@@ -434,7 +508,7 @@ const Calculator = () => {
                     inputs={inputs}
                     youthInputActive={youthInputActive}
                     showBodyComp={showBodyComp}
-                    formError={formError}
+                    fieldErrors={fieldErrors}
                     compWarning={compWarning}
                     onUnitSwitch={handleUnitSwitch}
                     onUpdateInputs={updateActiveInputs}
@@ -456,6 +530,7 @@ const Calculator = () => {
                                 simWeightKg={simWeightKg}
                                 weeklyPaceKg={weeklyPaceKg}
                                 copied={copied}
+                                exportStatus={exportStatus}
                                 onGoalChange={handleGoalChange}
                                 onPresetChange={(preset) => updateActiveInputs({ macroPreset: preset })}
                                 onSimWeightChange={setSimWeightKg}

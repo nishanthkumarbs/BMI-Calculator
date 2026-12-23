@@ -29,6 +29,7 @@ const ResultsDashboard = ({
     simWeightKg,
     weeklyPaceKg,
     copied,
+    exportStatus,
     onGoalChange,
     onPresetChange,
     onSimWeightChange,
@@ -36,8 +37,10 @@ const ResultsDashboard = ({
     onCopySummary,
     onExportPNG,
 }) => {
-    const minSimKg = Math.max(25, Math.round(report.weightKg - 25));
-    const maxSimKg = Math.min(250, Math.round(report.weightKg + 25));
+    const isYouth = report.categoryInfo.isChildTeen;
+    const currentSim = simWeightKg ?? report.weightKg;
+    const minSimKg = Math.min(Math.max(25, Math.round(report.weightKg - 25)), Math.floor(currentSim));
+    const maxSimKg = Math.max(Math.min(250, Math.round(report.weightKg + 25)), Math.ceil(currentSim));
 
     return (
         <Motion.div
@@ -49,7 +52,7 @@ const ResultsDashboard = ({
             className="report-stack"
         >
             <div ref={resultRef} className="report-capture-area">
-                {report.categoryInfo.isChildTeen && (
+                {isYouth && (
                     <div className="calc-panel child-teen-panel">
                         <FiInfo className="child-teen-icon" />
                         <div>
@@ -77,7 +80,7 @@ const ResultsDashboard = ({
                                 </span>
                             </div>
                             <span className="bmi-sub-detail">
-                                {report.categoryInfo.isChildTeen ? (
+                                {isYouth ? (
                                     <>Pediatric Screening &bull; Age {report.age}</>
                                 ) : (
                                     <>
@@ -89,7 +92,7 @@ const ResultsDashboard = ({
                         </div>
 
                         <div className="healthy-range-box">
-                            {report.categoryInfo.isChildTeen ? (
+                            {isYouth ? (
                                 <>
                                     <span className="kpi-label">Pediatric Benchmark</span>
                                     <strong>5th – 85th Percentile</strong>
@@ -110,7 +113,7 @@ const ResultsDashboard = ({
                         </div>
                     </div>
 
-                    {report.categoryInfo.isChildTeen ? (
+                    {isYouth ? (
                         <div className="percentile-guide">
                             <div className="p-band p-under">
                                 <span>&lt;5th</span>
@@ -207,40 +210,52 @@ const ResultsDashboard = ({
                     </div>
                 </div>
 
-                {/* Ideal Body Weight Card */}
-                {report.idealBodyWeight && (
+                {/* Ideal Body Weight Card (Adults >= 152.4 cm / 5 ft) */}
+                {!isYouth && (
                     <div className="calc-panel ibw-card">
                         <div className="section-title-row">
                             <h3>
                                 <FiAward className="inline-title-icon" /> Ideal Body Weight Reference
                             </h3>
-                            <span className="tag-muted">
-                                Avg: {report.idealBodyWeight.average} {report.idealBodyWeight.unitLabel}
-                            </span>
+                            {report.idealBodyWeight && (
+                                <span className="tag-muted">
+                                    Avg: {report.idealBodyWeight.average}{' '}
+                                    {report.idealBodyWeight.unitLabel}
+                                </span>
+                            )}
                         </div>
-                        <div className="ibw-grid">
-                            <div className="comp-stat">
-                                <span>Devine Formula</span>
-                                <strong>
-                                    {report.idealBodyWeight.devine} {report.idealBodyWeight.unitLabel}
-                                </strong>
-                                <small>Clinical standard</small>
+                        {report.idealBodyWeight ? (
+                            <div className="ibw-grid">
+                                <div className="comp-stat">
+                                    <span>Devine Formula</span>
+                                    <strong>
+                                        {report.idealBodyWeight.devine} {report.idealBodyWeight.unitLabel}
+                                    </strong>
+                                    <small>Clinical standard</small>
+                                </div>
+                                <div className="comp-stat">
+                                    <span>Robinson Formula</span>
+                                    <strong>
+                                        {report.idealBodyWeight.robinson}{' '}
+                                        {report.idealBodyWeight.unitLabel}
+                                    </strong>
+                                    <small>1983 revision</small>
+                                </div>
+                                <div className="comp-stat">
+                                    <span>Miller Formula</span>
+                                    <strong>
+                                        {report.idealBodyWeight.miller} {report.idealBodyWeight.unitLabel}
+                                    </strong>
+                                    <small>Balanced frame</small>
+                                </div>
                             </div>
-                            <div className="comp-stat">
-                                <span>Robinson Formula</span>
-                                <strong>
-                                    {report.idealBodyWeight.robinson} {report.idealBodyWeight.unitLabel}
-                                </strong>
-                                <small>1983 revision</small>
-                            </div>
-                            <div className="comp-stat">
-                                <span>Miller Formula</span>
-                                <strong>
-                                    {report.idealBodyWeight.miller} {report.idealBodyWeight.unitLabel}
-                                </strong>
-                                <small>Balanced frame</small>
-                            </div>
-                        </div>
+                        ) : (
+                            <p className="ibw-note">
+                                Devine, Robinson, and Miller ideal weight formulas apply to adult heights
+                                of at least 152.4 cm (5 ft 0 in). Refer to the BMI-based healthy weight
+                                range above instead.
+                            </p>
+                        )}
                     </div>
                 )}
 
@@ -303,23 +318,25 @@ const ResultsDashboard = ({
                             </div>
 
                             <div className="macro-controls">
-                                <div className="goal-pills" role="group" aria-label="Goal">
-                                    {Object.entries(GOAL_MODES).map(([key, item]) => (
-                                        <button
-                                            key={key}
-                                            type="button"
-                                            className={inputs.goalMode === key ? 'active' : ''}
-                                            onClick={() => onGoalChange(key)}
-                                            title={item.label}
-                                        >
-                                            {key === 'cut'
-                                                ? 'Cut'
-                                                : key === 'maintain'
-                                                  ? 'Maintain'
-                                                  : 'Bulk'}
-                                        </button>
-                                    ))}
-                                </div>
+                                {!isYouth && (
+                                    <div className="goal-pills" role="group" aria-label="Goal">
+                                        {Object.entries(GOAL_MODES).map(([key, item]) => (
+                                            <button
+                                                key={key}
+                                                type="button"
+                                                className={inputs.goalMode === key ? 'active' : ''}
+                                                onClick={() => onGoalChange(key)}
+                                                title={item.label}
+                                            >
+                                                {key === 'cut'
+                                                    ? 'Cut'
+                                                    : key === 'maintain'
+                                                      ? 'Maintain'
+                                                      : 'Bulk'}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
                                 <select
                                     aria-label="Macro diet split"
                                     className="macro-preset-select"
@@ -367,8 +384,8 @@ const ResultsDashboard = ({
                     </div>
                 )}
 
-                {/* What-If Weight Simulator */}
-                {whatIfResult && (
+                {/* What-If Weight Simulator (Adults only; pediatric nutrition requires clinical supervision) */}
+                {!isYouth && whatIfResult && (
                     <div className="calc-panel simulator-card">
                         <div className="section-title-row">
                             <h3>
@@ -376,8 +393,7 @@ const ResultsDashboard = ({
                                 Simulator
                             </h3>
                             <span className="tag-muted">
-                                Simulating{' '}
-                                {fromMetricWeight(simWeightKg ?? report.weightKg, report.unit).toFixed(1)}{' '}
+                                Simulating {fromMetricWeight(currentSim, report.unit).toFixed(1)}{' '}
                                 {whatIfResult.unitLabel}
                             </span>
                         </div>
@@ -387,10 +403,7 @@ const ResultsDashboard = ({
                                 <div className="sim-label-row">
                                     <label htmlFor="sim-weight-range">Simulated Goal Weight</label>
                                     <strong>
-                                        {fromMetricWeight(
-                                            simWeightKg ?? report.weightKg,
-                                            report.unit
-                                        ).toFixed(1)}{' '}
+                                        {fromMetricWeight(currentSim, report.unit).toFixed(1)}{' '}
                                         {whatIfResult.unitLabel}
                                     </strong>
                                 </div>
@@ -400,7 +413,7 @@ const ResultsDashboard = ({
                                     min={minSimKg}
                                     max={maxSimKg}
                                     step="0.5"
-                                    value={simWeightKg ?? report.weightKg}
+                                    value={currentSim}
                                     onChange={(e) => onSimWeightChange(parseFloat(e.target.value))}
                                 />
                             </div>
@@ -486,46 +499,59 @@ const ResultsDashboard = ({
 
                 {/* Goal & Clinical Tip */}
                 <div className="insights-grid">
-                    {report.goalProjection && (
+                    {isYouth ? (
                         <div className="calc-panel insight-banner goal">
                             <FiTarget className="insight-icon" />
                             <div>
-                                <strong>Weight Goal Projection</strong>
-                                {report.goalProjection.days > 0 ? (
-                                    <p>
-                                        To {report.goalProjection.action.toLowerCase()}{' '}
-                                        <strong>
-                                            {report.goalProjection.diffDisplay}{' '}
-                                            {report.goalProjection.unitLabel}
-                                        </strong>
-                                        , aim for{' '}
-                                        <strong>{report.goalProjection.targetCalories} kcal/day</strong>{' '}
-                                        (est. {report.goalProjection.days} days / ~
-                                        {report.goalProjection.weeks} weeks).
-                                    </p>
-                                ) : report.goalProjection.days === 0 ? (
-                                    <p>
-                                        Maintain at{' '}
-                                        <strong>{report.goalProjection.targetCalories} kcal/day</strong> to
-                                        hold your current weight.
-                                    </p>
-                                ) : (
-                                    <p>
-                                        Recommended intake for{' '}
-                                        <strong>{report.goalProjection.action}</strong>:{' '}
-                                        <strong>{report.goalProjection.targetCalories} kcal/day</strong>.
-                                    </p>
-                                )}
+                                <strong>Pediatric Nutrition Advisory</strong>
+                                <p>
+                                    Caloric deficits and rapid weight-loss timelines are hidden for ages
+                                    2–19. Focus on balanced maintenance nutrition (
+                                    <strong>{report.tdee} kcal/day</strong>) and consult a pediatrician for
+                                    individualized growth guidance.
+                                </p>
                             </div>
                         </div>
+                    ) : (
+                        report.goalProjection && (
+                            <div className="calc-panel insight-banner goal">
+                                <FiTarget className="insight-icon" />
+                                <div>
+                                    <strong>Weight Goal Projection</strong>
+                                    {report.goalProjection.days > 0 ? (
+                                        <p>
+                                            To {report.goalProjection.action.toLowerCase()}{' '}
+                                            <strong>
+                                                {report.goalProjection.diffDisplay}{' '}
+                                                {report.goalProjection.unitLabel}
+                                            </strong>
+                                            , aim for{' '}
+                                            <strong>{report.goalProjection.targetCalories} kcal/day</strong>{' '}
+                                            (est. {report.goalProjection.days} days / ~
+                                            {report.goalProjection.weeks} weeks).
+                                        </p>
+                                    ) : report.goalProjection.days === 0 ? (
+                                        <p>
+                                            Maintain at{' '}
+                                            <strong>{report.goalProjection.targetCalories} kcal/day</strong>{' '}
+                                            to hold your current weight.
+                                        </p>
+                                    ) : (
+                                        <p>
+                                            Recommended intake for{' '}
+                                            <strong>{report.goalProjection.action}</strong>:{' '}
+                                            <strong>{report.goalProjection.targetCalories} kcal/day</strong>.
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        )
                     )}
 
                     <div className="calc-panel insight-banner tip">
                         <div>
                             <strong>
-                                {report.categoryInfo.isChildTeen
-                                    ? 'Pediatric BMI-for-Age Guidance'
-                                    : 'Actionable Recommendation'}
+                                {isYouth ? 'Pediatric BMI-for-Age Guidance' : 'Actionable Recommendation'}
                             </strong>
                             <p>{report.categoryInfo.tip}</p>
                         </div>
@@ -534,6 +560,11 @@ const ResultsDashboard = ({
             </div>
 
             <div className="export-actions-bar">
+                {exportStatus && (
+                    <span className={`export-feedback ${exportStatus.type}`} role="status">
+                        {exportStatus.message}
+                    </span>
+                )}
                 <button type="button" className="btn-export" onClick={onCopySummary}>
                     {copied ? <FiCheck /> : <FiCopy />}
                     {copied ? 'Copied Summary' : 'Copy Summary'}

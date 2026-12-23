@@ -1,91 +1,142 @@
 import React, { useState } from 'react';
-import { FiUserPlus, FiUsers } from 'react-icons/fi';
+import { FiEdit2, FiUserPlus, FiUsers } from 'react-icons/fi';
 
 const ProfileBar = ({
     profiles,
     activeProfileId,
     onSelectProfile,
     onCreateProfile,
+    onRenameProfile,
     onDeleteProfile,
 }) => {
-    const [addingProfile, setAddingProfile] = useState(false);
-    const [newProfileName, setNewProfileName] = useState('');
+    const [mode, setMode] = useState(null); // 'add' | 'rename' | null
+    const [draftName, setDraftName] = useState('');
+    const [profileError, setProfileError] = useState('');
+
+    const activeProfile = profiles.find((p) => p.id === activeProfileId) || profiles[0];
+
+    const openAdd = () => {
+        setMode('add');
+        setDraftName('');
+        setProfileError('');
+    };
+
+    const openRename = () => {
+        setMode('rename');
+        setDraftName(activeProfile?.name || '');
+        setProfileError('');
+    };
+
+    const cancelEdit = () => {
+        setMode(null);
+        setDraftName('');
+        setProfileError('');
+    };
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        const trimmed = newProfileName.trim();
-        if (!trimmed) return;
-        onCreateProfile(trimmed);
-        setNewProfileName('');
-        setAddingProfile(false);
+        const trimmed = draftName.trim();
+        if (!trimmed) {
+            setProfileError('Profile name cannot be empty.');
+            return;
+        }
+
+        const duplicate = profiles.some(
+            (p) =>
+                p.name.toLowerCase() === trimmed.toLowerCase() &&
+                (mode === 'add' || p.id !== activeProfileId)
+        );
+        if (duplicate) {
+            setProfileError(`Profile "${trimmed}" already exists.`);
+            return;
+        }
+
+        if (mode === 'add') {
+            onCreateProfile(trimmed);
+        } else if (mode === 'rename') {
+            onRenameProfile(activeProfileId, trimmed);
+        }
+        cancelEdit();
     };
 
     return (
-        <div className="calc-panel profile-bar">
-            <div className="profile-bar-left">
-                <span className="profile-label">
-                    <FiUsers /> Profiles
-                </span>
-                <div className="profile-chips">
-                    {profiles.map((prof) => (
-                        <div
-                            key={prof.id}
-                            className={`profile-chip ${prof.id === activeProfileId ? 'active' : ''}`}
-                        >
-                            <button
-                                type="button"
-                                className="profile-chip-btn"
-                                onClick={() => onSelectProfile(prof.id)}
+        <div className="calc-panel profile-bar-wrap">
+            <div className="profile-bar">
+                <div className="profile-bar-left">
+                    <span className="profile-label">
+                        <FiUsers /> Profiles
+                    </span>
+                    <div className="profile-chips">
+                        {profiles.map((prof) => (
+                            <div
+                                key={prof.id}
+                                className={`profile-chip ${prof.id === activeProfileId ? 'active' : ''}`}
                             >
-                                {prof.name}
-                            </button>
-                            {profiles.length > 1 && (
                                 <button
                                     type="button"
-                                    className="profile-chip-del"
-                                    onClick={() => onDeleteProfile(prof.id)}
-                                    aria-label={`Delete profile ${prof.name}`}
+                                    className="profile-chip-btn"
+                                    onClick={() => onSelectProfile(prof.id)}
                                 >
-                                    ×
+                                    {prof.name}
                                 </button>
-                            )}
-                        </div>
-                    ))}
+                                {prof.id === activeProfileId && (
+                                    <button
+                                        type="button"
+                                        className="profile-chip-edit"
+                                        onClick={openRename}
+                                        aria-label={`Rename profile ${prof.name}`}
+                                        title="Rename active profile"
+                                    >
+                                        <FiEdit2 size={12} />
+                                    </button>
+                                )}
+                                {profiles.length > 1 && (
+                                    <button
+                                        type="button"
+                                        className="profile-chip-del"
+                                        onClick={() => onDeleteProfile(prof.id)}
+                                        aria-label={`Delete profile ${prof.name}`}
+                                    >
+                                        ×
+                                    </button>
+                                )}
+                            </div>
+                        ))}
+                    </div>
                 </div>
+
+                {mode ? (
+                    <form className="new-profile-form" onSubmit={handleSubmit}>
+                        <input
+                            type="text"
+                            maxLength={24}
+                            placeholder={mode === 'rename' ? 'Rename profile...' : 'Profile name...'}
+                            aria-label={mode === 'rename' ? 'Rename profile' : 'New profile name'}
+                            value={draftName}
+                            onChange={(e) => {
+                                setDraftName(e.target.value);
+                                setProfileError('');
+                            }}
+                            autoFocus
+                        />
+                        <button type="submit" className="btn-mini-save">
+                            {mode === 'rename' ? 'Save' : 'Add'}
+                        </button>
+                        <button type="button" className="btn-mini-cancel" onClick={cancelEdit}>
+                            Cancel
+                        </button>
+                    </form>
+                ) : (
+                    <button type="button" className="btn-add-profile" onClick={openAdd}>
+                        <FiUserPlus /> New Profile
+                    </button>
+                )}
             </div>
 
-            {addingProfile ? (
-                <form className="new-profile-form" onSubmit={handleSubmit}>
-                    <input
-                        type="text"
-                        maxLength={20}
-                        placeholder="Profile name..."
-                        value={newProfileName}
-                        onChange={(e) => setNewProfileName(e.target.value)}
-                        autoFocus
-                    />
-                    <button type="submit" className="btn-mini-save">
-                        Add
-                    </button>
-                    <button
-                        type="button"
-                        className="btn-mini-cancel"
-                        onClick={() => {
-                            setAddingProfile(false);
-                            setNewProfileName('');
-                        }}
-                    >
-                        Cancel
-                    </button>
-                </form>
-            ) : (
-                <button
-                    type="button"
-                    className="btn-add-profile"
-                    onClick={() => setAddingProfile(true)}
-                >
-                    <FiUserPlus /> New Profile
-                </button>
+            {profileError && (
+                <p className="field-error" role="alert">
+                    {profileError}
+                </p>
             )}
         </div>
     );

@@ -1,11 +1,12 @@
-import React from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import React, { Suspense, lazy } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeProvider';
 import Navbar from './components/Navbar/Navbar';
 import Footer from './components/Footer/Footer';
-import Home from './pages/Home/Home';
-import Calculator from './pages/Calculator/Calculator';
-import About from './pages/About/About';
+
+const Home = lazy(() => import('./pages/Home/Home'));
+const Calculator = lazy(() => import('./pages/Calculator/Calculator'));
+const About = lazy(() => import('./pages/About/About'));
 
 const App = () => {
     return (
@@ -14,11 +15,14 @@ const App = () => {
                 <div className="app-shell">
                     <Navbar />
                     <main className="app-main">
-                        <Routes>
-                            <Route path="/" element={<Home />} />
-                            <Route path="/calculator" element={<Calculator />} />
-                            <Route path="/about" element={<About />} />
-                        </Routes>
+                        <Suspense fallback={<div className="route-loader">Loading page...</div>}>
+                            <Routes>
+                                <Route path="/" element={<Home />} />
+                                <Route path="/calculator" element={<Calculator />} />
+                                <Route path="/about" element={<About />} />
+                                <Route path="*" element={<Navigate to="/" replace />} />
+                            </Routes>
+                        </Suspense>
                     </main>
                     <Footer />
                 </div>

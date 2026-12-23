@@ -66,13 +66,19 @@
 }
 
 /* Multi-Profile Bar */
+.profile-bar-wrap {
+    padding: 0.85rem 1.15rem !important;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
 .profile-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.85rem;
     flex-wrap: wrap;
-    padding: 0.85rem 1.15rem !important;
 }
 
 .profile-bar-left {
@@ -128,17 +134,21 @@
     cursor: pointer;
 }
 
+.profile-chip-edit,
 .profile-chip-del {
     border: none;
     background: transparent;
     color: inherit;
     font-size: 0.95rem;
     line-height: 1;
-    padding: 0.25rem 0.55rem 0.25rem 0;
+    padding: 0.25rem 0.5rem 0.25rem 0;
     cursor: pointer;
     opacity: 0.8;
+    display: inline-flex;
+    align-items: center;
 }
 
+.profile-chip-edit:hover,
 .profile-chip-del:hover {
     opacity: 1;
 }
@@ -300,6 +310,17 @@
 .field select:focus {
     border-color: var(--brand-primary);
     box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.16);
+}
+
+.field input.input-invalid {
+    border-color: #ef4444;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+}
+
+.field-error {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #ef4444;
 }
 
 .input-unit-box {
@@ -814,6 +835,12 @@
     color: var(--text-secondary);
 }
 
+.ibw-note {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
 /* Macro Card */
 .macro-top-row {
     display: flex;
@@ -1088,8 +1115,23 @@
 .export-actions-bar {
     display: flex;
     justify-content: flex-end;
+    align-items: center;
     gap: 0.65rem;
     flex-wrap: wrap;
+}
+
+.export-feedback {
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-right: auto;
+}
+
+.export-feedback.success {
+    color: #10b981;
+}
+
+.export-feedback.error {
+    color: #ef4444;
 }
 
 .btn-export {
