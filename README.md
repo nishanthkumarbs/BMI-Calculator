@@ -29,6 +29,20 @@ A modern, responsive React application (from `320px` mobile screens to desktop) 
 - **html2canvas**
 - **React Icons** + **Vite**
 
+## Project Structure
+
+```text
+src/
+├── assets/                 # Static images and WHO BMI PDF chart
+├── components/             # Shared UI & layout components (Navbar, Footer, Ads)
+├── context/                # Theme context and provider
+├── pages/                  # Route pages (Home, About, modular Calculator)
+├── styles/                 # CSS design tokens (variables.css) and global styles
+├── utils/                  # Health math formulas and multi-profile storage
+├── App.jsx
+└── main.jsx
+```
+
 ## Getting Started
 
 1. Clone the repository:
