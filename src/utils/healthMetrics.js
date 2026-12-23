@@ -159,7 +159,8 @@ export function getHealthyWeightRange(heightCm, unit) {
 }
 
 export function calculateIdealBodyWeight(heightCm, gender, unit) {
-    if (!heightCm || heightCm < 120) return null;
+    // Devine, Robinson, and Miller formulas are calibrated for heights >= 5 ft (152.4 cm)
+    if (!heightCm || heightCm < 152.4) return null;
     const totalInches = heightCm / INCH_TO_CM;
     const inchesOver60 = totalInches - 60;
 

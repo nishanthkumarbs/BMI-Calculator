@@ -8,7 +8,7 @@ const MetricsForm = ({
     inputs,
     youthInputActive,
     showBodyComp,
-    formError,
+    fieldErrors,
     compWarning,
     onUnitSwitch,
     onUpdateInputs,
@@ -50,9 +50,17 @@ const MetricsForm = ({
                             max="120"
                             placeholder="Years"
                             value={inputs.age}
+                            className={fieldErrors.age ? 'input-invalid' : ''}
+                            aria-invalid={Boolean(fieldErrors.age)}
+                            aria-describedby={fieldErrors.age ? 'age-error' : undefined}
                             onChange={(e) => onUpdateInputs({ age: e.target.value })}
                             required
                         />
+                        {fieldErrors.age && (
+                            <span id="age-error" className="field-error" role="alert">
+                                {fieldErrors.age}
+                            </span>
+                        )}
                     </div>
                     <div className="field">
                         <label htmlFor="gender-select">Sex</label>
@@ -89,6 +97,9 @@ const MetricsForm = ({
                                 max="270"
                                 placeholder="e.g. 175"
                                 value={inputs.height}
+                                className={fieldErrors.height ? 'input-invalid' : ''}
+                                aria-invalid={Boolean(fieldErrors.height)}
+                                aria-describedby={fieldErrors.height ? 'height-error' : undefined}
                                 onChange={(e) => onUpdateInputs({ height: e.target.value })}
                                 required
                             />
@@ -104,6 +115,9 @@ const MetricsForm = ({
                                     max="8"
                                     placeholder="Feet"
                                     value={inputs.heightFeet}
+                                    className={fieldErrors.height ? 'input-invalid' : ''}
+                                    aria-invalid={Boolean(fieldErrors.height)}
+                                    aria-describedby={fieldErrors.height ? 'height-error' : undefined}
                                     onChange={(e) => onUpdateInputs({ heightFeet: e.target.value })}
                                     required
                                 />
@@ -116,13 +130,22 @@ const MetricsForm = ({
                                     max="11"
                                     step="any"
                                     placeholder="Inches"
+                                    aria-label="Height inches"
                                     value={inputs.heightInches}
+                                    className={fieldErrors.height ? 'input-invalid' : ''}
+                                    aria-invalid={Boolean(fieldErrors.height)}
+                                    aria-describedby={fieldErrors.height ? 'height-error' : undefined}
                                     onChange={(e) => onUpdateInputs({ heightInches: e.target.value })}
                                     required
                                 />
                                 <span>in</span>
                             </div>
                         </div>
+                    )}
+                    {fieldErrors.height && (
+                        <span id="height-error" className="field-error" role="alert">
+                            {fieldErrors.height}
+                        </span>
                     )}
                 </div>
 
@@ -137,11 +160,19 @@ const MetricsForm = ({
                                 min="8"
                                 placeholder={inputs.unit === 'metric' ? 'e.g. 72' : 'e.g. 158'}
                                 value={inputs.weight}
+                                className={fieldErrors.weight ? 'input-invalid' : ''}
+                                aria-invalid={Boolean(fieldErrors.weight)}
+                                aria-describedby={fieldErrors.weight ? 'weight-error' : undefined}
                                 onChange={(e) => onUpdateInputs({ weight: e.target.value })}
                                 required
                             />
                             <span>{inputs.unit === 'metric' ? 'kg' : 'lbs'}</span>
                         </div>
+                        {fieldErrors.weight && (
+                            <span id="weight-error" className="field-error" role="alert">
+                                {fieldErrors.weight}
+                            </span>
+                        )}
                     </div>
 
                     <div className="field">
@@ -154,10 +185,20 @@ const MetricsForm = ({
                                 min="8"
                                 placeholder="Optional"
                                 value={inputs.targetWeight}
+                                className={fieldErrors.targetWeight ? 'input-invalid' : ''}
+                                aria-invalid={Boolean(fieldErrors.targetWeight)}
+                                aria-describedby={
+                                    fieldErrors.targetWeight ? 'target-weight-error' : undefined
+                                }
                                 onChange={(e) => onUpdateInputs({ targetWeight: e.target.value })}
                             />
                             <span>{inputs.unit === 'metric' ? 'kg' : 'lbs'}</span>
                         </div>
+                        {fieldErrors.targetWeight && (
+                            <span id="target-weight-error" className="field-error" role="alert">
+                                {fieldErrors.targetWeight}
+                            </span>
+                        )}
                     </div>
                 </div>
 
@@ -176,18 +217,20 @@ const MetricsForm = ({
                     </select>
                 </div>
 
-                <div className="field">
-                    <label htmlFor="goal-mode-select">Macro &amp; Calorie Goal</label>
-                    <select
-                        id="goal-mode-select"
-                        value={inputs.goalMode}
-                        onChange={(e) => onGoalChange(e.target.value)}
-                    >
-                        <option value="cut">Cut — Fat Loss (−500 kcal/day)</option>
-                        <option value="maintain">Maintain — Maintenance Calories</option>
-                        <option value="bulk">Bulk — Muscle Gain (+350 kcal/day)</option>
-                    </select>
-                </div>
+                {!youthInputActive && (
+                    <div className="field">
+                        <label htmlFor="goal-mode-select">Macro &amp; Calorie Goal</label>
+                        <select
+                            id="goal-mode-select"
+                            value={inputs.goalMode}
+                            onChange={(e) => onGoalChange(e.target.value)}
+                        >
+                            <option value="cut">Cut — Fat Loss (−500 kcal/day)</option>
+                            <option value="maintain">Maintain — Maintenance Calories</option>
+                            <option value="bulk">Bulk — Muscle Gain (+350 kcal/day)</option>
+                        </select>
+                    </div>
+                )}
 
                 {/* Optional Fat Distribution & Body Composition Accordion */}
                 <div className="accordion-box">
@@ -267,7 +310,6 @@ const MetricsForm = ({
                     </AnimatePresence>
                 </div>
 
-                {formError && <p className="form-alert error">{formError}</p>}
                 {compWarning && <p className="form-alert warning">{compWarning}</p>}
 
                 <div className="form-actions">

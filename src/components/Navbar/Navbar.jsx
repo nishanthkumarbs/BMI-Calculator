@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { FiMoon, FiSun, FiMenu, FiX } from 'react-icons/fi';
 import { useTheme } from '../../context/themeContext';
@@ -8,12 +8,39 @@ import './Navbar.css';
 const Navbar = () => {
     const { theme, toggleTheme } = useTheme();
     const [menuOpen, setMenuOpen] = useState(false);
+    const navRef = useRef(null);
+    const menuBtnRef = useRef(null);
 
     const closeMenu = () => setMenuOpen(false);
 
+    useEffect(() => {
+        if (!menuOpen) return undefined;
+
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                setMenuOpen(false);
+                menuBtnRef.current?.focus();
+            }
+        };
+
+        const handlePointerDown = (e) => {
+            if (navRef.current && !navRef.current.contains(e.target)) {
+                setMenuOpen(false);
+            }
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+        document.addEventListener('pointerdown', handlePointerDown);
+
+        return () => {
+            document.removeEventListener('keydown', handleKeyDown);
+            document.removeEventListener('pointerdown', handlePointerDown);
+        };
+    }, [menuOpen]);
+
     return (
         <header className="navbar-wrapper">
-            <nav className="navbar" aria-label="Primary Navigation">
+            <nav ref={navRef} className="navbar" aria-label="Primary Navigation">
                 <Link to="/" className="navbar-brand" onClick={closeMenu}>
                     <img src={BMI} alt="FitMetrics Pro logo" />
                     <div className="brand-text">
@@ -68,6 +95,7 @@ const Navbar = () => {
                     </button>
 
                     <button
+                        ref={menuBtnRef}
                         type="button"
                         className="mobile-menu-btn"
                         onClick={() => setMenuOpen((prev) => !prev)}

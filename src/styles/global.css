@@ -51,6 +51,13 @@ select {
   padding: 1.5rem 1.25rem 3rem;
 }
 
+.route-loader {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
 @media (max-width: 640px) {
   .app-main {
     padding: 1rem 0.85rem 2.25rem;
