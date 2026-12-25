@@ -35,7 +35,7 @@ A modern, responsive React application (from `320px` mobile screens to desktop) 
 ```text
 src/
 ├── assets/                 # Static images and WHO BMI PDF chart
-├── components/             # Shared UI & layout components (Navbar, Footer)
+├── components/             # Shared UI & layout components (Navbar, Footer, Ads)
 ├── context/                # Theme context and provider
 ├── pages/                  # Route pages (Home, About, modular Calculator)
 ├── styles/                 # CSS design tokens (variables.css) and global styles
