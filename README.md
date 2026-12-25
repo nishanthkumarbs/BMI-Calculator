@@ -17,6 +17,7 @@ A modern, responsive React application (from `320px` mobile screens to desktop) 
 - **Macro Splitter**: Splits daily calories into protein, carbs, fats, and fiber targets for **Cut**, **Maintain**, or **Bulk** goals with selectable macro ratio presets.
 - **Interactive What-If Weight Simulator**: Adjust target weight and weekly pace via slider to preview projected BMI, daily calories, and estimated target completion date.
 - **Heart Rate Training Zones**: Calculates Tanaka Max HR and Zones 1–5 (Recovery through Peak Effort).
+- **Workout Calorie Burn Estimator**: Estimates per-session, weekly, and daily-average calories burned using Compendium MET values across 8 exercise types.
 - **Waist-to-Height & Waist-to-Hip Ratios**: Evaluates central fat distribution (`WHtR` and sex-specific `WHR` thresholds) that BMI misses.
 - **Child / Teen Mode (Ages 2–19)**: Automatically activates for ages 2–19 and explains that **BMI-for-age percentiles** apply instead of adult BMI categories.
 - **Progress History & Exports**: Dual-mode BMI/Weight Recharts trend chart, CSV history export, PNG report export, and one-click clipboard summary copy.

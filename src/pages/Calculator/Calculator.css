@@ -1009,6 +1009,13 @@
     outline: none;
 }
 
+.workout-controls-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 0.75fr 0.75fr;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
 /* Heart Rate Training Zones */
 .hr-zones-list {
     display: flex;
@@ -1291,7 +1298,8 @@
 }
 
 @media (max-width: 768px) {
-    .sim-controls-grid {
+    .sim-controls-grid,
+    .workout-controls-grid {
         grid-template-columns: 1fr;
     }
 
