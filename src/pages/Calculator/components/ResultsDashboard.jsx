@@ -19,6 +19,7 @@ import {
     MACRO_PRESETS,
     fromMetricWeight,
 } from '../../../utils/healthMetrics';
+import WorkoutBurnCard from './WorkoutBurnCard';
 
 const ResultsDashboard = ({
     report,
@@ -496,6 +497,9 @@ const ResultsDashboard = ({
                         </div>
                     </div>
                 )}
+
+                {/* Workout Calorie Burn Estimator */}
+                <WorkoutBurnCard weightKg={report.weightKg} />
 
                 {/* Goal & Clinical Tip */}
                 <div className="insights-grid">

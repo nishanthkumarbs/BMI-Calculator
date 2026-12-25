@@ -17,6 +17,7 @@ import {
     calculateDeurenbergBodyFat,
     calculateFatDistribution,
     calculateBodyComposition,
+    calculateWorkoutBurn,
 } from './healthMetrics';
 
 describe('healthMetrics', () => {
@@ -126,5 +127,19 @@ describe('healthMetrics', () => {
         const hr = calculateHeartRateZones(30);
         expect(hr.maxHr).toBe(187);
         expect(hr.zones).toHaveLength(5);
+    });
+
+    it('calculates MET-based workout calorie burn per session, week, and daily average', () => {
+        const burn = calculateWorkoutBurn({
+            weightKg: 80,
+            activityKey: 'running',
+            durationMin: 30,
+            sessionsPerWeek: 4,
+        });
+        expect(burn.met).toBe(9.8);
+        expect(burn.sessionKcal).toBe(412);
+        expect(burn.weeklyKcal).toBe(1648);
+        expect(burn.dailyAvgKcal).toBe(235);
+        expect(calculateWorkoutBurn({ weightKg: 0 })).toBeNull();
     });
 });

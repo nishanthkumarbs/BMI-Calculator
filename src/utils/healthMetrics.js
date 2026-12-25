@@ -477,3 +477,45 @@ export function calculateBodyComposition({ gender, unit, heightCm, weightKg, nec
         unitLabel: unit === 'metric' ? 'kg' : 'lbs',
     };
 }
+
+export const WORKOUT_ACTIVITIES = {
+    walking: { label: 'Walking (Moderate, 3.5 mph)', met: 3.5 },
+    briskWalk: { label: 'Brisk Walking / Hiking', met: 4.5 },
+    strength: { label: 'Strength / Weight Training', met: 5.0 },
+    cycling: { label: 'Cycling (Moderate)', met: 7.5 },
+    swimming: { label: 'Swimming (Freestyle)', met: 7.0 },
+    hiit: { label: 'HIIT / Circuit Training', met: 8.5 },
+    running: { label: 'Running (6 mph / 10 km/h)', met: 9.8 },
+    yoga: { label: 'Yoga / Mobility Flow', met: 3.0 },
+};
+
+/**
+ * Estimate calories burned from exercise using Compendium of Physical Activities MET values.
+ * Formula: kcal/min = (MET * 3.5 * weightKg) / 200
+ */
+export function calculateWorkoutBurn({
+    weightKg,
+    activityKey = 'briskWalk',
+    durationMin = 30,
+    sessionsPerWeek = 3,
+}) {
+    if (!weightKg || weightKg <= 0) return null;
+    const activity = WORKOUT_ACTIVITIES[activityKey] || WORKOUT_ACTIVITIES.briskWalk;
+    const safeMinutes = Math.min(Math.max(Number(durationMin) || 0, 5), 240);
+    const safeSessions = Math.min(Math.max(Math.round(Number(sessionsPerWeek) || 1), 1), 7);
+
+    const kcalPerMin = (activity.met * 3.5 * weightKg) / 200;
+    const sessionKcal = Math.round(kcalPerMin * safeMinutes);
+    const weeklyKcal = sessionKcal * safeSessions;
+    const dailyAvgKcal = Math.round(weeklyKcal / 7);
+
+    return {
+        activityLabel: activity.label,
+        met: activity.met,
+        durationMin: safeMinutes,
+        sessionsPerWeek: safeSessions,
+        sessionKcal,
+        weeklyKcal,
+        dailyAvgKcal,
+    };
+}
